@@ -60,7 +60,7 @@ button{cursor:pointer;touch-action:manipulation}
 body.typing .pad{display:none}
 @media (max-height:660px){.key{height:40px;border-radius:13px}.pad{gap:5px;margin-bottom:9px}.tbar{padding:8px 16px calc(10px + env(safe-area-inset-bottom))}.tbar .btn{height:50px}
 .tst .wcard input{font-size:42px}.tst .wcard .wtop{padding:2px 14px 0}.tst .wres{min-height:34px;padding:4px 14px}.tst .rnd{padding:6px 12px}.main.tst{gap:8px;padding:11px}.nb .in{height:44px;margin-top:8px}.nb{scroll-margin-bottom:256px}}
-.qn{display:flex;flex-wrap:wrap;gap:8px}.qn .mini{padding:4px 12px}.qn[hidden]{display:none}
+.qn{display:flex;flex-wrap:wrap;gap:8px}.qh{width:100%;font-size:13px;font-weight:600;color:var(--gray);line-height:1.2}.qn .mini{padding:4px 12px}.qn[hidden]{display:none}
 .rnd .rw{margin-top:7px;padding-top:7px;border-top:1.5px solid rgba(27,27,27,.2)}
 .rnd .rw .chip{display:table;margin-bottom:5px}
 .ibtn{width:48px;height:48px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
@@ -418,7 +418,9 @@ function homeHTML() {
 }
 
 /* ===== หน้าทดสอบ ===== */
-var QN = ['น้ำหนักเกินเกณฑ์', 'น้ำหนักต่ำกว่าเกณฑ์', 'ปรับเครื่องแล้ว'];   // หมายเหตุสำเร็จรูป: 1 = เกิน, 2 = ต่ำ, ที่เหลือใช้ได้ทั้งคู่ (เพิ่มต่อท้ายได้)
+// หมายเหตุสำเร็จรูปเมื่อไม่ผ่าน (แตะเลือกได้หลายอัน เพิ่ม/แก้คำได้ตรงนี้)
+var QN_WHY = ['ตุ้มไม่อยู่กลางถาด', 'เครื่องไม่ได้ระดับ'];
+var QN_FIX = ['ปรับเครื่องแล้ว', 'ควรส่งซ่อม'];
 var HINT = 'ตุ้ม 500 g · ช่วงที่ผ่าน 490 – 510 g';
 // ปุ่มตัวเลขในแอป (ไม่ใช้คีย์บอร์ดมือถือ จอจึงไม่กระโดด)
 function pressKey(k) {
@@ -434,10 +436,9 @@ function showNote(on) {
   var b = $('#nb'), was = b.hidden; b.hidden = !on; $('#nadd').hidden = on;
   if (on && was) b.scrollIntoView({ block: 'nearest' });
 }
-// แสดงเฉพาะปุ่มที่ตรงกับค่า และลบคำที่ขัดกับน้ำหนัก (เช่น แก้จากเกินเป็นต่ำ)  bad = ลำดับใน QN ที่ใช้ไม่ได้, -1 = ผ่าน
-function fitNotes(bad) {
-  var drop = bad < 0 ? QN.slice(0, 2) : [QN[bad]], n = $('#note');
-  [].forEach.call(document.querySelectorAll('#qn .mini'), function (b) { b.hidden = drop.indexOf(b.dataset.c) >= 0; });
+// ผลผ่านแล้ว: เอาคำที่เป็นเหตุไม่ผ่านออกจากหมายเหตุ (ข้อความที่พิมพ์เองยังอยู่)
+function fitNotes() {
+  var drop = QN_WHY.concat('ควรส่งซ่อม'), n = $('#note');
   n.value = n.value.split(', ').filter(function (x) { return drop.indexOf(x) < 0; }).join(', ');
 }
 function paintWho() { $('#whop').classList.toggle('ask', !$('#who').value); }
@@ -456,7 +457,7 @@ function testHTML() {
     '<div class="main tst"><div class="rnd"><div class="rl"><b>' + (out ? 'รอบออกหน่วย' : 'ในตึก รอบประจำวัน') + '</b><time>' + n.d.replace(/ \d{4}$/, '') + ' ' + n.t + '</time></div>' + (!S.stale && m.lastWeight !== '' && m.lastWeight != null ? '<div class="last">' + (m.testedToday ? 'วันนี้ทดสอบแล้ว ' : 'ครั้งก่อน ') + esc(m.lastWeight) + ' g ' + esc(m.lastResult) + ' (' + esc(m.testedToday ? String(m.lastAt).slice(-5) : m.lastAt) + ')</div>' : '') + (st && !S.oldDay ? '<div class="rw">' + st + why + '</div>' : '') + '</div>' +
     '<div id="wc" class="wcard"><svg class="wic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 7.5a2.5 2.5 0 115 0"/><path d="M7.2 8.5h9.6l2.6 10.5a1 1 0 01-1 1.3H5.6a1 1 0 01-1-1.3z"/><path d="M9.5 15h5"/></svg><div class="wtop"><input id="w" type="text" readonly tabindex="-1" autocomplete="off" placeholder="0" aria-label="น้ำหนักที่อ่านได้จากเครื่อง (กรัม)"><span style="font-size:22px;font-weight:600">g</span></div><div id="res" class="wres"><span class="rh">' + HINT + '</span></div></div>' +
     '<div class="wrow"><label class="whop" id="whop"><span>ผู้ทดสอบ</span><select id="who">' + testerOpts(getTester()) + '</select></label><button class="mini" id="nadd" data-a="note">+ หมายเหตุ</button></div>' +
-    '<div class="fld nb" id="nb" hidden><label for="note">หมายเหตุ <span id="req" style="color:var(--red)"></span></label><div id="qn" class="qn" hidden>' + QN.map(function (x) { return '<button class="mini" data-a="qn" data-c="' + x + '">' + x + '</button>'; }).join('') + '</div><input id="note" class="in" type="text" enterkeyhint="done" placeholder="หรือพิมพ์เอง"></div></div>' +
+    '<div class="fld nb" id="nb" hidden><label for="note">หมายเหตุ <span id="req" style="color:var(--red)"></span></label><div id="qn" class="qn" hidden>' + [['สาเหตุ', QN_WHY], ['การแก้ไข', QN_FIX]].map(function (g) { return '<span class="qh">' + g[0] + '</span>' + g[1].map(function (x) { return '<button class="mini" data-a="qn" data-c="' + x + '">' + x + '</button>'; }).join(''); }).join('') + '</div><input id="note" class="in" type="text" enterkeyhint="done" placeholder="หรือพิมพ์เอง"></div></div>' +
     '<div class="bar tbar">' + (m.status === RP ? '' : '<div class="pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map(function (k) { return '<button class="key" data-a="key" data-c="' + k + '"' + (k === 'del' ? ' aria-label="ลบ">' + IC.del : k === '.' ? ' aria-label="จุด" style="font-size:40px;padding-bottom:18px">.' : '>' + k) + '</button>'; }).join('') + '</div>') + (S.upErr ? '<button class="btn" id="save" data-a="refresh">อัปเดตไม่ได้ · แตะลองใหม่</button>' :
       '<button class="btn" id="save" data-a="save"' + (m.status === RP || S.stale ? ' disabled' : '') + '>' + (S.stale ? 'กำลังอัปเดต...' : 'บันทึกผล') + '</button>') + '</div>';
 }
@@ -472,7 +473,7 @@ function onWeight() {
   var w = parseFloat($('#w').value.replace(',', '.')), r = $('#res'), c = $('#wc');
   var judge = isFinite(w) && w > 0 && (w >= 100 || S.judge);   // พิมพ์ยังไม่ครบ 3 หลัก อย่าเพิ่งตัดสิน
   var over = judge && Math.abs(Math.round((w - 500) * 100) / 100) > 10;
-  fitNotes(over ? (w > 500 ? 1 : 0) : -1);
+  if (judge && !over) fitNotes();
   $('#qn').hidden = !over; showNote(over || !!$('#note').value || !!S.noteOpen);
   if (!judge) { c.className = 'wcard'; r.className = 'wres'; r.innerHTML = '<span class="rh">' + HINT + '</span>'; $('#req').textContent = ''; return; }
   var diff = Math.round((w - 500) * 100) / 100, pass = Math.abs(diff) <= 10;
