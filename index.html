@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#A31428">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="เช็กเครื่องเขย่า">
+<title>เช็กเครื่องเขย่า</title>
+<link rel="icon" type="image/png" sizes="512x512" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+html,body{margin:0;height:100%;background:#A31428;color:#fff;font-family:system-ui,sans-serif;color-scheme:light only;overflow:hidden}
+body{box-sizing:border-box;padding-top:env(safe-area-inset-top)}
+iframe{display:block;width:100%;height:100%;border:0;background:#FFF9F0}
+#wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#A31428;text-align:center;font-size:17px;line-height:1.6}
+#wait img{width:104px;height:104px;border-radius:24px}
+#wait a{display:inline-block;padding:12px 24px;border-radius:999px;border:2.5px solid #1B1B1B;background:#fff;color:#1B1B1B;font-weight:700;text-decoration:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="wait"><img src="icon.png" alt=""><div id="msg">กำลังเปิดแอป...</div><a id="direct" hidden>เปิดแอปโดยตรง</a></div>
+<script>
+/* ===== ใส่ลิงก์แอปตรงนี้ที่เดียว (ลงท้ายด้วย /exec) ===== */
+var APP = 'https://script.google.com/macros/s/AKfycbwFMv2CoSYzK6IyOlOqnH-SnOfjunHIoPw4QTrLCS2WUyrM6OBGAZDpWfVR0UqKFYdg/exec';
+
+var $ = function (id) { return document.getElementById(id); };
+var store = { get: function () { try { return localStorage.getItem('tester') || ''; } catch (e) { return ''; } }, set: function (v) { try { localStorage.setItem('tester', v); } catch (e) { } } };
+
+if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(APP.trim())) {
+  $('msg').textContent = 'ยังไม่ได้ใส่ลิงก์แอปใน index.html (ต้องลงท้ายด้วย /exec)';
+} else {
+  // QR แยกเครื่อง: ...?m=BBS-13  /  QR รวม: ไม่มี ?m
+  var m = new URLSearchParams(location.search).get('m') || '', q = new URLSearchParams();
+  if (/^[\w.\-]{1,20}$/.test(m)) q.set('m', m.toUpperCase());
+  if (store.get()) q.set('t', store.get());
+  var url = APP.trim() + (String(q) ? '?' + q : '');
+  history.replaceState(null, '', location.pathname);   // เพิ่มลงหน้าจอโฮมแล้วได้หน้ารวมเสมอ ไม่ติดเครื่องที่สแกน
+
+  // แอปส่งชื่อผู้ทดสอบกลับมาให้หน้านี้จำ
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/([\w\-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin) || !e.data || e.data.app !== 'bbs') return;
+    $('wait').hidden = true;
+    if (typeof e.data.name === 'string' && e.data.name && e.data.name.length <= 80) store.set(e.data.name);
+  });
+
+  var f = document.createElement('iframe'); f.title = 'แอปทดสอบเครื่องเขย่าถุงเลือด'; f.src = url;
+  document.body.insertBefore(f, $('wait'));
+  setTimeout(function () {   // เปิดไม่ขึ้นใน 15 วินาที: ให้ทางไปต่อ
+    $('msg').textContent = 'เปิดนานกว่าปกติ เช็กอินเทอร์เน็ต หรือกดปุ่มด้านล่าง';
+    $('direct').href = url; $('direct').hidden = false;
+  }, 15000);
+}
+</script>
+</body>
+</html>
