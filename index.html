@@ -166,13 +166,11 @@ h2{margin:0 0 4px;font-size:18px;line-height:1.5}
 .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .mc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .bar-fg{transition:width .5s ease-out}
-@media (prefers-reduced-motion:reduce){*:not(.spin):not(.load):not(body){animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*:not(.spin):not(.load):not(.upd){animation:none!important;transition:none!important}}
 
 .empty{text-align:center;color:var(--gray);padding:24px 0;line-height:1.6}
 @keyframes turn{to{transform:rotate(360deg)}}
-@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
-body.net::before{content:"";position:fixed;left:0;top:env(safe-area-inset-top);width:34%;height:4px;background:#FFC93C;border-radius:999px;z-index:99;pointer-events:none;animation:run 1.1s linear infinite}
-.spin:not(.ibtn)::before,.empty.load::before{content:"";display:inline-block;box-sizing:border-box;width:18px;height:18px;margin-right:9px;vertical-align:-3px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}
+.spin:not(.ibtn)::before,.empty.load::before,div.upd::before{content:"";display:inline-block;box-sizing:border-box;width:18px;height:18px;margin-right:9px;vertical-align:-3px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}
 .empty.load::before{display:block;width:40px;height:40px;margin:0 auto 12px;border-width:4px;color:var(--red)}
 .ibtn.spin svg{animation:turn .8s linear infinite}
 button.spin:disabled{opacity:.85}
@@ -214,15 +212,13 @@ var S = { machines: [], testers: [], tab: 'in', view: 'home', prev: 'home', code
 /* ===== ตัวช่วย ===== */
 function $(s) { return document.querySelector(s); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-// บอกให้รู้ว่ากำลังโหลด: แถบวิ่งบนจอทุกครั้งที่รอเซิร์ฟเวอร์ + วงหมุนในปุ่มที่เพิ่งกด (TAP)
-var TAP = null, pending = 0;
+// บอกให้รู้ว่ากำลังโหลด: วงหมุนในปุ่มที่เพิ่งกด (TAP)
+var TAP = null;
 function waiting(btn) {
   var lock = btn && !btn.disabled;
   if (btn) { btn.classList.add('spin'); if (lock) btn.disabled = true; }
-  pending++; document.body.classList.add('net');
   return function () {
     if (btn) { btn.classList.remove('spin'); if (lock) btn.disabled = false; }
-    if (--pending === 0) document.body.classList.remove('net');
   };
 }
 /* ===== ติดต่อ Apps Script (เก็บข้อมูลใน Google Sheet) ===== */
