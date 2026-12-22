@@ -421,6 +421,8 @@ function homeHTML() {
 // หมายเหตุสำเร็จรูปเมื่อไม่ผ่าน (แตะเลือกได้หลายอัน เพิ่ม/แก้คำได้ตรงนี้)
 var QN_WHY = ['ตุ้มไม่อยู่กลางถาด', 'เครื่องไม่ได้ระดับ'];
 var QN_FIX = ['ปรับเครื่องแล้ว', 'ควรส่งซ่อม'];
+function isRetest(m) { return !!m && (m.status === RT || m.status === BAN); }   // รอบทดสอบซ้ำ: ต้องระบุสาเหตุ
+function hasCause(note) { return note.split(', ').some(function (x) { return x.trim() && QN_FIX.indexOf(x) < 0; }); }
 var HINT = 'ตุ้ม 500 g · ช่วงที่ผ่าน 490 – 510 g';
 // ปุ่มตัวเลขในแอป (ไม่ใช้คีย์บอร์ดมือถือ จอจึงไม่กระโดด)
 function pressKey(k) {
@@ -451,7 +453,7 @@ function testHTML() {
   var m = cur(); if (!m) return '<div class="empty">ไม่พบเครื่อง</div>';
   var out = m.loc === OUT, n = nowTxt();
   var st = m.status === BAN ? '<span class="chip r">งดใช้งาน</span>' : m.status === RT ? '<span class="chip w">รอทดสอบซ้ำ</span>' : m.status === RP ? '<span class="chip w">ส่งซ่อม</span>' : '';
-  var why = m.status === BAN ? 'ทดสอบซ้ำจนผ่านจึงใช้งานได้' : m.status === RT ? 'ปรับเครื่องแล้วทดสอบอีก 1 ครั้ง ห้ามใช้จนกว่าจะผ่าน' : m.status === RP ? 'กดรับกลับที่หน้าข้อมูลเครื่อง (ปุ่ม ⓘ) ก่อนจึงจะทดสอบได้' : '';
+  var why = m.status === BAN ? 'ทดสอบซ้ำจนผ่านจึงใช้งานได้' : m.status === RT ? 'ปรับเครื่องแล้วทดสอบอีก 1 ครั้ง พร้อมระบุสาเหตุ ห้ามใช้จนกว่าจะผ่าน' : m.status === RP ? 'กดรับกลับที่หน้าข้อมูลเครื่อง (ปุ่ม ⓘ) ก่อนจึงจะทดสอบได้' : '';
   return '<div class="hdr hc"><button class="ibtn" data-a="home" aria-label="กลับ">' + IC.back + '</button><h1>' + esc(m.code) + '</h1>' +
     '<button class="ibtn" data-a="info" aria-label="ข้อมูลเครื่อง">' + IC.info + '</button></div>' +
     '<div class="main tst"><div class="rnd"><div class="rl"><b>' + (out ? 'รอบออกหน่วย' : 'ในตึก รอบประจำวัน') + '</b><time>' + n.d.replace(/ \d{4}$/, '') + ' ' + n.t + '</time></div>' + (!S.stale && m.lastWeight !== '' && m.lastWeight != null ? '<div class="last">' + (m.testedToday ? 'วันนี้ทดสอบแล้ว ' : 'ครั้งก่อน ') + esc(m.lastWeight) + ' g ' + esc(m.lastResult) + ' (' + esc(m.testedToday ? String(m.lastAt).slice(-5) : m.lastAt) + ')</div>' : '') + (st && !S.oldDay ? '<div class="rw">' + st + why + '</div>' : '') + '</div>' +
@@ -473,20 +475,21 @@ function onWeight() {
   var w = parseFloat($('#w').value.replace(',', '.')), r = $('#res'), c = $('#wc');
   var judge = isFinite(w) && w > 0 && (w >= 100 || S.judge);   // พิมพ์ยังไม่ครบ 3 หลัก อย่าเพิ่งตัดสิน
   var over = judge && Math.abs(Math.round((w - 500) * 100) / 100) > 10;
-  if (judge && !over) fitNotes();
-  $('#qn').hidden = !over; showNote(over || !!$('#note').value || !!S.noteOpen);
-  if (!judge) { c.className = 'wcard'; r.className = 'wres'; r.innerHTML = '<span class="rh">' + HINT + '</span>'; $('#req').textContent = ''; return; }
+  var again = isRetest(cur()), need = again ? '(ต้องระบุสาเหตุ)' : over ? '(ไม่บังคับ)' : '';
+  if (judge && !over && !again) fitNotes();
+  $('#qn').hidden = !(over || again); showNote(over || again || !!$('#note').value || !!S.noteOpen);
+  if (!judge) { c.className = 'wcard'; r.className = 'wres'; r.innerHTML = '<span class="rh">' + HINT + '</span>'; $('#req').textContent = need; return; }
   var diff = Math.round((w - 500) * 100) / 100, pass = Math.abs(diff) <= 10;
   c.className = 'wcard ' + (pass ? 'ok' : 'bad'); r.className = 'wres ' + (pass ? 'ok' : 'bad');
   r.innerHTML = '<span class="rt">' + (pass ? IC.ok : IC.bad) + (pass ? 'ผ่าน' : 'ไม่ผ่าน') + '</span><span>ต่าง ' + (diff > 0 ? '+' : '') + String(diff).replace('-', '−') + ' g</span>';
-  $('#req').textContent = pass ? '' : '(ต้องกรอกเมื่อไม่ผ่าน)';
+  $('#req').textContent = need;
 }
 function doSave() {
   if (S.stale) return toast('รออัปเดตข้อมูลก่อน', true);
   var b = $('#save'), p = { code: S.code, weight: $('#w').value, tester: $('#who').value, note: $('#note').value };
   if (!p.weight.trim()) return toast('กรอกน้ำหนักก่อน', true);
   if (!p.tester) return toast('เลือกผู้ทดสอบ', true);
-  if (Math.abs(Math.round((parseFloat(p.weight) - 500) * 100) / 100) > 10 && !p.note.trim()) { S.judge = true; onWeight(); $('#nb').scrollIntoView({ block: 'nearest' }); return toast('ไม่ผ่าน แตะเลือกหมายเหตุก่อนบันทึก', true); }
+  if (isRetest(cur()) && !hasCause(p.note)) { S.judge = true; onWeight(); $('#nb').scrollIntoView({ block: 'nearest' }); return toast('ทดสอบซ้ำ เลือกหรือพิมพ์สาเหตุก่อนบันทึก', true); }
   b.disabled = true; b.textContent = 'กำลังบันทึก...';
   call('saveTest', p).then(function (r) {
     setTester(p.tester); buzz(r.pass);
@@ -576,7 +579,7 @@ function fixSheet() {
   var t = S.detail.tests[0];
   openSheet('<h3>แก้ผลทดสอบล่าสุด ' + esc(S.code) + '</h3><div class="note">ล่าสุด: ' + esc(t.weight) + ' g · ' + esc(t.result) + '<br>' + esc(t.when) + ' · ' + esc(t.who) + '</div>' +
     '<div class="fld"><label for="fx_w">น้ำหนักที่ถูกต้อง (g)</label><input id="fx_w" class="in" type="text" inputmode="decimal" value="' + esc(t.weight) + '"></div>' +
-    '<div class="fld"><label for="fx_n">หมายเหตุ (ต้องกรอกถ้าไม่ผ่าน)</label><input id="fx_n" class="in" type="text" value="' + esc(String(t.note || '').replace(/\s*\[[^\]]*โดยผู้ดูแล\]/g, '')) + '"></div>' +
+    '<div class="fld"><label for="fx_n">หมายเหตุ</label><input id="fx_n" class="in" type="text" value="' + esc(String(t.note || '').replace(/\s*\[[^\]]*โดยผู้ดูแล\]/g, '')) + '"></div>' +
     '<div class="fld"><label for="fx_p">PIN ผู้ดูแล</label><input id="fx_p" class="in pw" type="text" autocapitalize="off" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN 4 หลัก"></div>' +
     '<button class="btn" id="fx_go" data-a="fixgo" data-c="save">บันทึกการแก้ไข</button>' +
     '<button class="btn w s" style="color:var(--red)" data-a="fixgo" data-c="cancel">ยกเลิกผลนี้ (ผลจะไม่นับ)</button><button class="btn w s" data-a="close">ปิด</button>');
@@ -678,7 +681,7 @@ function render() {
   if ($('#w')) S.draft = { code: S.shown, w: $('#w').value, who: $('#who').value, note: $('#note').value };   // จำค่าที่กรอกค้าง
   $('#app').innerHTML = h; S.shown = S.code;
   document.body.classList.remove('typing');
-  if (S.view === 'test') { S.judge = S.noteOpen = false; var wi = $('#w'); wi.addEventListener('input', onWeight); var dr = S.draft; if (dr && dr.code === S.code) { wi.value = dr.w; if (dr.who) $('#who').value = dr.who; $('#note').value = dr.note; onWeight(); } paintWho(); }
+  if (S.view === 'test') { S.judge = S.noteOpen = false; var wi = $('#w'); wi.addEventListener('input', onWeight); var dr = S.draft; if (dr && dr.code === S.code) { wi.value = dr.w; if (dr.who) $('#who').value = dr.who; $('#note').value = dr.note; onWeight(); } else if (isRetest(cur())) onWeight(); paintWho(); }
   S.loaded = true;
 }
 document.addEventListener('change', function (e) { if (e.target.id === 'who') { setTester(e.target.value); paintWho(); } });   // เลือกชื่อปุ๊บจำปั๊บ
