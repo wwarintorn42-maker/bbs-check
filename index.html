@@ -13,16 +13,20 @@
 <link rel="apple-touch-icon" href="icon.png">
 <style>
 html,body{margin:0;height:100%;background:#A31428;color:#fff;font-family:system-ui,sans-serif;color-scheme:light only;overflow:hidden}
-body{box-sizing:border-box;padding-top:env(safe-area-inset-top)}
-iframe{display:block;width:100%;height:100%;border:0;background:#FFF9F0}
+body{box-sizing:border-box;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+iframe{display:block;flex:1;min-height:0;width:100%;border:0;background:#FFF9F0}
+#slow{display:block;padding:8px;text-align:center;font-size:14px;color:#fff}
 #wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#A31428;text-align:center;font-size:17px;line-height:1.6}
+#wait i{width:36px;height:36px;border:4px solid #fff;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
 #wait img{width:104px;height:104px;border-radius:24px}
 #wait a{display:inline-block;padding:12px 24px;border-radius:999px;border:2.5px solid #1B1B1B;background:#fff;color:#1B1B1B;font-weight:700;text-decoration:none}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div id="wait"><img src="icon.png" alt=""><div id="msg">กำลังเปิดแอป...</div><a id="direct" hidden>เปิดแอปโดยตรง</a></div>
+<div id="wait"><img src="icon.png" alt=""><i aria-hidden="true"></i><div id="msg">กำลังเปิดแอป...</div><a id="direct" hidden>เปิดแอปโดยตรง</a></div>
+<a id="slow" hidden>เปิดไม่ขึ้น? แตะเพื่อเปิดโดยตรง</a>
 <script>
 /* ===== ใส่ลิงก์แอปตรงนี้ที่เดียว (ลงท้ายด้วย /exec) ===== */
 var APP = 'https://script.google.com/macros/s/AKfycbwFMv2CoSYzK6IyOlOqnH-SnOfjunHIoPw4QTrLCS2WUyrM6OBGAZDpWfVR0UqKFYdg/exec';
@@ -41,18 +45,22 @@ if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(APP.trim())) {
   history.replaceState(null, '', location.pathname);   // เพิ่มลงหน้าจอโฮมแล้วได้หน้ารวมเสมอ ไม่ติดเครื่องที่สแกน
 
   // แอปส่งชื่อผู้ทดสอบกลับมาให้หน้านี้จำ
+  var ready = false;
   window.addEventListener('message', function (e) {
     if (!/^https:\/\/([\w\-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin) || !e.data || e.data.app !== 'bbs') return;
-    $('wait').hidden = true;
+    ready = true; $('wait').hidden = true; $('slow').hidden = true;
     if (typeof e.data.name === 'string' && e.data.name && e.data.name.length <= 80) store.set(e.data.name);
   });
 
   var f = document.createElement('iframe'); f.title = 'แอปทดสอบเครื่องเขย่าถุงเลือด'; f.src = url;
+  var loaded = false;
+  f.onload = function () { loaded = true; setTimeout(function () { $('wait').hidden = true; }, 600); };   // ตัวแอปเริ่มขึ้นแล้ว ปิดหน้าแดงเลย
   document.body.insertBefore(f, $('wait'));
-  setTimeout(function () {   // เปิดไม่ขึ้นใน 15 วินาที: ให้ทางไปต่อ
-    $('msg').textContent = 'เปิดนานกว่าปกติ เช็กอินเทอร์เน็ต หรือกดปุ่มด้านล่าง';
-    $('direct').href = url; $('direct').hidden = false;
-  }, 15000);
+  setTimeout(function () {   // แอปยังไม่ตอบใน 20 วินาที: ให้ทางไปต่อ
+    if (ready) return;
+    $('slow').href = url; $('slow').hidden = false;
+    if (!loaded) { $('msg').textContent = 'เปิดนานกว่าปกติ เช็กอินเทอร์เน็ต หรือกดปุ่มด้านล่าง'; $('direct').href = url; $('direct').hidden = false; }
+  }, 20000);
 }
 </script>
 </body>
