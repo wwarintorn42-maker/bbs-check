@@ -3,65 +3,763 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#A31428">
+<meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="เช็กเครื่องเขย่า">
-<title>เช็กเครื่องเขย่า</title>
 <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<title>ทดสอบเครื่องเขย่าถุงเลือด</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:#A31428;color:#fff;font-family:system-ui,sans-serif;color-scheme:light only;overflow:hidden}
-body{box-sizing:border-box;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-iframe{display:block;flex:1;min-height:0;width:100%;border:0;background:#FFF9F0}
-#slow{display:block;padding:8px;text-align:center;font-size:14px;color:#fff}
-#wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#A31428;text-align:center;font-size:17px;line-height:1.6}
-#wait i{width:36px;height:36px;border:4px solid #fff;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}
+:root{--red:#A31428;--ink:#1B1B1B;--cream:#FFF9F0;--yel:#FBEBB5;--gray:#5B4B4B;--gbg:#D7F2DC;--gfg:#0F4F22;--gbd:#17642E;--rbg:#FDE3E6;--rfg:#8A0F20;--nbg:#EFE7D8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only}   /* กันแอนดรอยด์ขยายตัวอักษร/กลับสีเอง */
+html,body{margin:0;padding:0;width:100%;overscroll-behavior:none}
+body{margin:0;font-family:'Prompt',system-ui,sans-serif;background:var(--cream);color:var(--ink);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button,input,select{font-family:inherit;font-size:16px;color:var(--ink)}
+button{cursor:pointer;touch-action:manipulation}
+.pw{-webkit-text-security:disc}   /* ซ่อน PIN โดยเครื่องไม่ถามให้จำรหัสผ่าน */
+.btn.sure,.mini.sure{background:var(--red)!important;color:#fff!important}
+.wrap{max-width:480px;width:100%;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+@media (min-width:600px){body{background:#E4D9C2}.wrap{background:var(--cream);border-left:2.5px solid var(--ink);border-right:2.5px solid var(--ink)}}
+#rot{display:none;position:fixed;inset:0;z-index:99;background:var(--red);color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-weight:600;font-size:20px;line-height:1.5}
+#rot svg{animation:rotp 1.6s ease-in-out infinite}@keyframes rotp{0%,100%{transform:rotate(-90deg)}50%{transform:rotate(0)}}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){#rot{display:flex}}
+@media (prefers-reduced-motion:reduce){#rot svg{animation:none}}
+.hdr{background:var(--red);width:100%;margin:0;padding:calc(22px + env(safe-area-inset-top)) 20px 66px;color:#fff;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.hdr .sub{font-size:13px;color:#FFE3E6;line-height:1.5}
+.hdr h1{margin:2px 0 0;font-size:25px;line-height:1.35}
+.hdr .big{font-size:46px;line-height:1.2;margin:6px 0 0}
+.hdr .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.hdr.hc{align-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px 60px;gap:12px}
+.hdr.hc .ibtn,.hdr.hc .sp{width:44px;height:44px;flex:none}
+.hdr.hc h1{flex:1;min-width:0;margin:0;text-align:center;font-size:32px;line-height:44px;font-weight:700;letter-spacing:.01em;overflow-wrap:anywhere}
+.hdr.hc h1.th{font-size:24px}
+/* แถบรอบทดสอบ: ซ้าย = สถานที่+รอบ, ขวา = วันเวลา */
+.rnd{background:var(--yel);border:2.5px solid var(--ink);border-radius:18px;padding:9px 14px;font-size:14px;line-height:1.5}
+.rnd .rl{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.rnd b{font-size:16px}
+.rnd time{color:#4A3B3B;white-space:nowrap}
+.rnd .last{margin-top:2px;color:#4A3B3B}
+.main.tst{gap:10px;padding:14px;margin-bottom:12px}
+.wcard input{pointer-events:none}
+.wrow{display:flex;gap:8px;align-items:center}
+.whop{flex:1;min-width:0;display:flex;align-items:center;height:46px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;padding-left:14px}
+.whop span{flex:none;font-size:14px;color:var(--gray)}.whop.ask{background:var(--yel)}
+.whop select{flex:1;min-width:0;height:100%;border:0;outline:0;padding:0 34px 0 8px;font-weight:600;border-radius:999px;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235B4B4B' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center}
+.whop:focus-within{outline:3px solid #1B6FE0;outline-offset:2px}
+#nadd{height:46px;padding:4px 14px}[hidden]{display:none!important}
+.nb{scroll-margin-bottom:300px}.nb .in{margin-top:10px}
+.tbar{padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.key{height:46px;border:2.5px solid var(--ink);border-radius:16px;background:#fff;box-shadow:0 2px 0 var(--ink);font-size:23px;font-weight:600;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+.key:active{background:var(--yel);transform:translateY(2px);box-shadow:none}
+.key:focus-visible{outline:3px solid #1B6FE0;outline-offset:2px}
+body.typing .pad{display:none}
+@media (max-height:660px){.key{height:40px;border-radius:13px}.pad{gap:5px;margin-bottom:9px}.tbar{padding:8px 16px calc(10px + env(safe-area-inset-bottom))}.tbar .btn{height:50px}
+.tst .wcard input{font-size:42px}.tst .wcard .wtop{padding:2px 14px 0}.tst .wres{min-height:34px;padding:4px 14px}.tst .rnd{padding:6px 12px}.main.tst{gap:8px;padding:11px}.nb .in{height:44px;margin-top:8px}.nb{scroll-margin-bottom:256px}}
+.qn{display:flex;flex-wrap:wrap;gap:8px}.qn .mini{padding:4px 12px}.qn[hidden]{display:none}
+.rnd .rw{margin-top:7px;padding-top:7px;border-top:1.5px solid rgba(27,27,27,.2)}
+.rnd .rw .chip{display:table;margin-bottom:5px}
+.ibtn{width:48px;height:48px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.main{margin:-42px 16px 20px;padding:16px;background:#fff;border:2.5px solid var(--ink);border-radius:28px;display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;gap:8px}
+.tab{flex:1;height:46px;border-radius:999px;background:#fff;border:2.5px solid var(--ink);font-weight:600;font-size:14px;padding:0 4px}
+.tab.on{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--ink);font-weight:700}
+.sum{background:var(--yel);border:2.5px solid var(--ink);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sum.cmp .chip{padding:1px 9px}
+.sum.cmp{padding:10px 14px;gap:6px;border-radius:18px}
+.sum.cmp .bar-bg{height:12px}
+.sum .top b:last-child{white-space:nowrap}
+.tab{white-space:nowrap}
+@media (max-width:350px){.ordrow .chip{display:none}.tab{font-size:12.5px;padding:0 2px}.hdr .sub{font-size:12px}}
+.sum .top{display:flex;justify-content:space-between;align-items:baseline}
+.upd{align-self:center;font-size:13px;font-weight:600;color:#4A3B3B}
+.bar-bg{height:14px;border:2px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.bar-fg{height:100%;background:var(--red)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{white-space:nowrap;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:600;line-height:1.5;border:2px solid var(--ink);background:var(--nbg);color:#4A3B3B}
+.chip.g{background:var(--gbg);color:var(--gfg);border-color:var(--gbd)}
+.chip.r{background:var(--rbg);color:var(--rfg);border-color:var(--red)}
+.chip.y{background:var(--yel);color:var(--ink)}
+.chip.w,.pl.w{background:#FFD97A;color:#6B3F00;border-color:#B26A00}
+.mc.warn{border-color:#B26A00;box-shadow:0 4px 0 #B26A00}
+.mc{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px 9px 16px;background:#fff;border:2.5px solid var(--ink);border-radius:20px;box-shadow:0 4px 0 var(--ink);width:100%;text-align:left}
+.mc.done{background:#F7F2E8;border-color:#BDB19A;box-shadow:none}.mc.done .code{color:var(--gray);font-weight:600}
+.tab .dot{display:inline-block;width:10px;height:10px;margin-left:6px;border-radius:50%;background:var(--red);border:1.5px solid #fff;vertical-align:1px}
+.bar.duo{display:flex;gap:10px}.bar.duo .btn{flex:1;min-width:0;font-size:16px;white-space:nowrap}.bar.duo .btn+.btn{margin-top:0}
+.mc.bad{border-color:var(--red);box-shadow:0 4px 0 var(--red)}
+.mc .code{font-size:20px;font-weight:700;line-height:1.3}
+.pl{flex:none;text-align:center;border-radius:16px;padding:5px 12px;border:2px solid var(--ink);background:var(--nbg);color:#4A3B3B}
+.pl b{display:block;font-size:14px;line-height:1.4}
+.pl span{display:block;font-size:12px;line-height:1.4}
+.pl.g{background:var(--gbg);color:var(--gfg);border-color:var(--gbd)}
+.pl.r{background:var(--rbg);color:var(--rfg);border-color:var(--red)}
+.bar{margin-top:auto;position:sticky;bottom:0;padding:14px 16px calc(22px + env(safe-area-inset-bottom));background:var(--cream);border-top:2.5px solid var(--ink)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border-radius:999px;background:var(--red);color:#fff;border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:18px;font-weight:700}
+.btn.w{background:#fff;color:var(--ink)}
+.btn.s{height:48px;font-size:16px}
+.btn:disabled{opacity:.5}
+.bar .btn+.btn{margin-top:12px}
+.lbl{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--gray);margin-bottom:8px}
+.lbl i{width:38px;height:38px;border-radius:50%;background:var(--yel);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
+.in{width:100%;height:56px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;padding:0 20px}
+.wbox{border:2.5px solid var(--ink);border-radius:22px;background:#FFFDF7;padding:10px 14px;display:flex;align-items:baseline;justify-content:center;gap:8px}
+.wbox input{width:160px;border:0;background:transparent;text-align:center;font-size:60px;line-height:1.2;font-weight:700;outline:none;padding:0}
+.wcard{position:relative;border:2.5px solid var(--ink);border-radius:22px;background:#FFFDF7;overflow:hidden;transition:background .2s,border-color .2s,color .2s}
+.wcard .wic{position:absolute;top:9px;left:11px;opacity:.85;width:32px;height:32px}
+.wcard .wtop{cursor:text;display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 14px 4px}
+.wcard input{width:1.2ch;max-width:200px;border:0;background:transparent;text-align:center;font-size:52px;line-height:1.25;font-weight:700;outline:none;padding:0;color:var(--ink)}
+.wres{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 16px;border-top:1.5px solid rgba(27,27,27,.18);font-size:14px;line-height:1.5;color:var(--gray);min-height:44px}
+.wres .rh{width:100%;text-align:center}
+.wres .rt{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700}
+.wres svg{width:22px;height:22px}
+.wcard.ok{background:var(--gbg);border-color:var(--gbd);color:var(--gfg)}
+.wcard.ok .wres{border-top-color:rgba(23,100,46,.35);color:var(--gfg)}
+.wcard.bad{background:var(--rbg);border-color:var(--red);color:var(--rfg)}
+.wcard.bad .wres{border-top-color:rgba(163,20,40,.35);color:var(--rfg)}
+.hint{text-align:center;font-size:14px;line-height:1.5;color:var(--gray);margin-top:6px}
+.res{display:flex;align-items:center;gap:12px;border-radius:22px;padding:12px 14px;border:2.5px solid var(--ink);background:var(--nbg)}
+.res.ok{background:var(--gbg);border-color:var(--gbd);color:var(--gfg)}
+.res.bad{background:var(--rbg);border-color:var(--red);color:var(--rfg)}
+.res .rt{font-size:26px;font-weight:700;line-height:1.3}
+.res .rs{font-size:14px;line-height:1.5}
+.res svg{flex:none}
+.two{display:flex;gap:12px}
+.box{flex:1;border:2.5px solid var(--ink);border-radius:22px;padding:8px 12px}
+.box small{display:block;font-size:13px;color:var(--gray);line-height:1.5}
+.box b{font-size:17px;line-height:1.4;white-space:nowrap}
+.note{background:var(--yel);border:2.5px solid var(--ink);border-radius:20px;padding:12px 14px;font-size:14px;line-height:1.6}
+h2{margin:0 0 4px;font-size:18px;line-height:1.5}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-bottom:2px dashed #B9A98C}
+.kv span{flex:none;font-size:14px;color:var(--gray);line-height:1.5}
+.kv b{min-width:0;overflow-wrap:anywhere;font-size:15px;text-align:right;line-height:1.5}
+.kv small{display:block;font-size:13px;color:var(--gray);font-weight:400}
+.ov{position:fixed;inset:0;background:rgba(27,27,27,.55);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:#fff;border:2.5px solid var(--ink);border-bottom:0;border-radius:28px 28px 0 0;padding:20px 18px 24px;width:100%;max-width:480px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.sheet h3{margin:0;font-size:20px;line-height:1.4}
+.fld label{display:block;font-size:14px;font-weight:600;color:var(--gray);margin:0 0 4px}
+.fld .in{height:50px}
+.sel{appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%235B4B4B' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center;padding-right:48px;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:22px;font-size:15px;line-height:1.5;z-index:20;display:none;width:max-content;max-width:90%;text-align:center}
+#toast.bad{background:var(--red)}
+.sheet{max-height:92dvh}
+.sheet>*{flex:none}
+.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.ov{animation:fin .2s ease-out both}
+.ov .sheet{animation:sup .28s cubic-bezier(.2,.8,.2,1) both}
+.ov.out{animation:fout .2s ease-in both;pointer-events:none}
+.ov.out .sheet{animation:sdn .2s ease-in both}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes fout{to{opacity:0}}
+@keyframes sup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sdn{to{transform:translateY(100%)}}
+#app.enter{animation:pin .26s ease-out both}
+@keyframes pin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+#app.enterb{animation:pinb .26s ease-out both}
+@keyframes pinb{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+#toast{display:block;opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .22s,transform .22s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.btn,.mc,.tab,.mini{transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.mc:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.bar-fg{transition:width .5s ease-out}
+@media (prefers-reduced-motion:reduce){*:not(.spin):not(.load):not(body){animation:none!important;transition:none!important}}
+
+.empty{text-align:center;color:var(--gray);padding:24px 0;line-height:1.6}
 @keyframes turn{to{transform:rotate(360deg)}}
-#wait img{width:104px;height:104px;border-radius:24px}
-#wait a{display:inline-block;padding:12px 24px;border-radius:999px;border:2.5px solid #1B1B1B;background:#fff;color:#1B1B1B;font-weight:700;text-decoration:none}
-[hidden]{display:none!important}
+@keyframes run{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+body.net::before{content:"";position:fixed;left:0;top:env(safe-area-inset-top);width:34%;height:4px;background:#FFC93C;border-radius:999px;z-index:99;pointer-events:none;animation:run 1.1s linear infinite}
+.spin:not(.ibtn)::before,.empty.load::before{content:"";display:inline-block;box-sizing:border-box;width:18px;height:18px;margin-right:9px;vertical-align:-3px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}
+.empty.load::before{display:block;width:40px;height:40px;margin:0 auto 12px;border-width:4px;color:var(--red)}
+.ibtn.spin svg{animation:turn .8s linear infinite}
+button.spin:disabled{opacity:.85}
+.lr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dashed #B9A98C}
+.lr .t{min-width:0;overflow-wrap:anywhere;font-weight:600;line-height:1.4}
+.lr small{display:block;margin-top:4px;color:var(--gray);font-size:13px;font-weight:400}
+.no{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.ob{width:48px;height:48px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;box-shadow:0 3px 0 var(--ink);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .08s,box-shadow .08s}
+.ob:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}.ob:disabled{opacity:.3;box-shadow:none}
+.lr.hl{animation:hl .5s ease-out}@keyframes hl{0%{background:#FFE9A6}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.lr.hl{animation:none}}
+.mini{border-radius:999px;border:2px solid var(--ink);background:#fff;padding:4px 16px;min-height:44px;font-size:14px;font-weight:600;flex:none}
+.btn:focus-visible,.mc:focus-visible,.tab:focus-visible,.mini:focus-visible,.ibtn:focus-visible,.ob:focus-visible{outline:3px solid #1B6FE0;outline-offset:3px}
+.in:focus-visible{outline:3px solid #1B6FE0;outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="wait"><img src="icon.png" alt=""><i aria-hidden="true"></i><div id="msg">กำลังเปิดแอป...</div><a id="direct" hidden>เปิดแอปโดยตรง</a></div>
-<a id="slow" hidden>เปิดไม่ขึ้น? แตะเพื่อเปิดโดยตรง</a>
+<div class="wrap" id="app"></div>
+<div id="rot" role="alert"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg><div>กรุณาหมุนมือถือ<br>เป็นแนวตั้ง</div></div>
+<div id="toast" role="status"></div>
 <script>
-/* ===== ใส่ลิงก์แอปตรงนี้ที่เดียว (ลงท้ายด้วย /exec) ===== */
-var APP = 'https://script.google.com/macros/s/AKfycbwFMv2CoSYzK6IyOlOqnH-SnOfjunHIoPw4QTrLCS2WUyrM6OBGAZDpWfVR0UqKFYdg/exec';
+/* ===== ค่าคงที่ ===== */
+var IN = 'ในตึก', OUT = 'ออกหน่วย', BAN = 'งดใช้งาน', RT = 'รอทดสอบซ้ำ', RP = 'ส่งซ่อม';
+var TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+var IC = {
+  back: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  cfg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h2M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>',
+  ref: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 10-2.5 5.8M20 5v5h-5"/></svg>',
+  info: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  del: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>',
+  ok: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  bad: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  swap: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15l-3-3M20 16H5l3 3"/></svg>'
+};
 
-var $ = function (id) { return document.getElementById(id); };
-var store = { get: function () { try { return localStorage.getItem('tester') || ''; } catch (e) { return ''; } }, set: function (v) { try { localStorage.setItem('tester', v); } catch (e) { } } };
+/* ===== สถานะแอป ===== */
+var S = { machines: [], testers: [], tab: 'in', view: 'home', prev: 'home', code: '', detail: null, pin: '', cfg: null, cfgTab: 'm', edit: null, err: '' };
 
-if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(APP.trim())) {
-  $('msg').textContent = 'ยังไม่ได้ใส่ลิงก์แอปใน index.html (ต้องลงท้ายด้วย /exec)';
-} else {
-  // QR แยกเครื่อง: ...?m=BBS-13  /  QR รวม: ไม่มี ?m
-  var m = new URLSearchParams(location.search).get('m') || '', q = new URLSearchParams();
-  if (/^[\w.\-]{1,20}$/.test(m)) q.set('m', m.toUpperCase());
-  if (store.get()) q.set('t', store.get());
-  var url = APP.trim() + (String(q) ? '?' + q : '');
-  history.replaceState(null, '', location.pathname);   // เพิ่มลงหน้าจอโฮมแล้วได้หน้ารวมเสมอ ไม่ติดเครื่องที่สแกน
-
-  // แอปส่งชื่อผู้ทดสอบกลับมาให้หน้านี้จำ
-  var ready = false;
-  window.addEventListener('message', function (e) {
-    if (!/^https:\/\/([\w\-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin) || !e.data || e.data.app !== 'bbs') return;
-    ready = true; $('wait').hidden = true; $('slow').hidden = true;
-    if (typeof e.data.name === 'string' && e.data.name && e.data.name.length <= 80) store.set(e.data.name);
-  });
-
-  var f = document.createElement('iframe'); f.title = 'แอปทดสอบเครื่องเขย่าถุงเลือด'; f.src = url;
-  var loaded = false;
-  f.onload = function () { loaded = true; setTimeout(function () { $('wait').hidden = true; }, 600); };   // ตัวแอปเริ่มขึ้นแล้ว ปิดหน้าแดงเลย
-  document.body.insertBefore(f, $('wait'));
-  setTimeout(function () {   // แอปยังไม่ตอบใน 20 วินาที: ให้ทางไปต่อ
-    if (ready) return;
-    $('slow').href = url; $('slow').hidden = false;
-    if (!loaded) { $('msg').textContent = 'เปิดนานกว่าปกติ เช็กอินเทอร์เน็ต หรือกดปุ่มด้านล่าง'; $('direct').href = url; $('direct').hidden = false; }
-  }, 20000);
+/* ===== ตัวช่วย ===== */
+function $(s) { return document.querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+// บอกให้รู้ว่ากำลังโหลด: แถบวิ่งบนจอทุกครั้งที่รอเซิร์ฟเวอร์ + วงหมุนในปุ่มที่เพิ่งกด (TAP)
+var TAP = null, pending = 0;
+function waiting(btn) {
+  var lock = btn && !btn.disabled;
+  if (btn) { btn.classList.add('spin'); if (lock) btn.disabled = true; }
+  pending++; document.body.classList.add('net');
+  return function () {
+    if (btn) { btn.classList.remove('spin'); if (lock) btn.disabled = false; }
+    if (--pending === 0) document.body.classList.remove('net');
+  };
 }
+/* ===== ติดต่อ Apps Script (เก็บข้อมูลใน Google Sheet) ===== */
+var APP = 'https://script.google.com/macros/s/AKfycbwFMv2CoSYzK6IyOlOqnH-SnOfjunHIoPw4QTrLCS2WUyrM6OBGAZDpWfVR0UqKFYdg/exec';
+var LINK = new URLSearchParams(location.search);   // QR แยกเครื่อง: ...?m=BBS-13
+function getKey() { try { return localStorage.getItem('bbsKey') || window.__KEY || ''; } catch (e) { return window.__KEY || ''; } }
+function setKey(k) { try { if (k) localStorage.setItem('bbsKey', k); else localStorage.removeItem('bbsKey'); } catch (e) { } window.__KEY = k; }
+// ส่งคำสั่งไปเซิร์ฟเวอร์ (ไม่ตั้ง header เพื่อไม่ให้เบราว์เซอร์ถาม CORS ก่อน)
+function post(fn, args, key) {
+  var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 45000);
+  return fetch(APP, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, key: key }), signal: ctl && ctl.signal })
+    .then(function (r) { return r.json(); })
+    .catch(function () {
+      throw new Error(/^get|^verify/.test(fn) ? 'เชื่อมต่อไม่ได้ เช็กอินเทอร์เน็ต' : 'เชื่อมต่อไม่ได้ ดูก่อนว่าบันทึกแล้วหรือยัง ค่อยกดซ้ำ');
+    })
+    .then(function (res) {
+      clearTimeout(timer);
+      if (res.ok) return res.data;
+      var e = new Error(res.error); e.code = res.code; throw e;
+    });
+}
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1), done = waiting(TAP);
+  return post(fn, args, getKey()).then(function (v) { done(); return v; }, function (e) { done(); if (e.code === 'KEY') lock(); throw e; });
+}
+/* ===== รหัสทีม: ใส่ครั้งเดียวต่อมือถือ ===== */
+function lock() { setKey(''); S.locked = true; S.view = 'home'; closeSheet(); render(); }
+function keyHTML() {
+  return '<div class="hdr hc"><h1 class="th" style="margin:0 auto">รหัสทีม</h1></div><div class="main"><div class="fld"><label for="tk">ใส่รหัสทีมครั้งเดียว เครื่องนี้จะจำไว้</label><input id="tk" class="in pw" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="go"></div><button class="btn" id="kgo" data-a="kgo">เข้าใช้งาน</button></div>';
+}
+function doKey() {
+  var k = $('#tk').value.trim(), b = $('#kgo');
+  if (!k) return toast('กรอกรหัสทีม', true);
+  var done = waiting(b);
+  post('getData', [], k).then(function (d) { done(); setKey(k); S.locked = false; applyData(d); render(); openLink(); })
+    .catch(function (e) { done(); toast(e.message, true); });
+}
+var tt;
+function toast(msg, bad) {
+  var t = $('#toast'); t.textContent = msg; t.className = (bad ? 'bad ' : '') + 'show';
+  clearTimeout(tt); tt = setTimeout(function () { t.className = bad ? 'bad' : ''; }, 2800);
+}
+function cur() { return S.machines.filter(function (m) { return m.code === S.code; })[0]; }
+function nowTxt() {
+  var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
+  return { d: d.getDate() + ' ' + TH_M[d.getMonth()] + ' ' + (d.getFullYear() + 543), t: p(d.getHours()) + ':' + p(d.getMinutes()) + ' น.' };
+}
+// ชื่อผู้ทดสอบประจำมือถือ: เก็บในเครื่อง + ต่อท้ายลิงก์ (?t=ชื่อ) เผื่อเบราว์เซอร์ล้างข้อมูล
+var urlName = '';
+function readName() { try { return localStorage.getItem('tester') || urlName; } catch (e) { return urlName; } }
+function getTester() { var n = readName(); return S.testers.indexOf(n) >= 0 ? n : S.testers.length === 1 ? S.testers[0] : ''; }
+function setTester(v) {
+  if (!v) return;
+  urlName = v; try { localStorage.setItem('tester', v); } catch (e) { }
+  syncUrl();
+}
+function urlParams() { var n = readName(); return n ? { t: n } : {}; }
+function syncUrl() { if (HS) try { HS.replace(armed ? { app: 1 } : { base: 1 }, urlParams(), ''); } catch (e) { } }
+function buzz(ok) { try { if (navigator.vibrate) navigator.vibrate(ok ? 60 : [120, 80, 120]); } catch (e) { } }   // สั่นบอกผล (แอนดรอยด์)
+function testerOpts(sel) {
+  return '<option value="">เลือกชื่อ</option>' + S.testers.map(function (n) { return '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+}
+function openSheet(html) { [].forEach.call(document.querySelectorAll('.ov'), function (x) { x.remove(); }); var o = document.createElement('div'); o.className = 'ov'; o.innerHTML = '<div class="sheet">' + html + '</div>'; document.body.appendChild(o); guard(); }
+function closeSheet() { [].forEach.call(document.querySelectorAll('.ov:not(.out)'), function (o) { o.classList.add('out'); setTimeout(function () { o.remove(); }, 220); }); }
+
+// ปุ่มอันตรายต้องแตะ 2 ครั้ง (แทน confirm ที่บางเบราว์เซอร์บล็อกในหน้า Apps Script)
+function sure(b, msg) {
+  if (b.dataset.sure) return Date.now() - b.dataset.sure > 500;
+  var old = b.textContent; b.dataset.sure = Date.now(); b.textContent = msg; b.classList.add('sure');
+  setTimeout(function () { delete b.dataset.sure; b.textContent = old; b.classList.remove('sure'); }, 4000);
+  return false;
+}
+// กันกดซ้ำระหว่างรอเซิร์ฟเวอร์
+function busy(b, job) {
+  b.disabled = true;
+  var done = function () { b.disabled = false; };
+  return job.then(done, function (e) { done(); toast(e.message, true); });
+}
+
+/* ===== ปุ่มย้อนกลับของเครื่อง (แอนดรอยด์): ถอยทีละหน้า ไม่หลุดออกจากแอป ===== */
+var HS = null, armed = false, armedAt = 0;
+HS = window.__HS || (window.history.pushState ? {   // __HS ใช้ตอนทดสอบเท่านั้น
+  replace: function (state) { history.replaceState(state, '', location.pathname); },
+  push: function (state) { history.pushState(state, '', location.pathname); },
+  setChangeHandler: function (f) { window.addEventListener('popstate', function (e) { f({ state: e.state }); }); }
+} : null);
+function guard() {
+  if (!HS || armed || (S.view === 'home' && !$('.ov:not(.out)'))) return;
+  try { armed = true; armedAt = Date.now(); HS.push({ app: 1 }, urlParams(), ''); } catch (e) { HS = null; }
+}
+function onBack(e) {
+  if (e && e.state && e.state.app) { armed = true; return; }   // กดไปข้างหน้า ไม่ใช่ย้อนกลับ
+  if (!armed || Date.now() - armedAt < 300) return;
+  armed = false;
+  if ($('.ov:not(.out)')) closeSheet();
+  else if (S.view === 'settings' && S.cfgOrd) cancelOrd();
+  else if (S.view === 'machine') go(S.prev === 'test' ? 'test' : 'home');
+  else if (S.view !== 'home') leaveHome();
+  syncUrl(); guard();
+}
+if (HS) try { HS.setChangeHandler(onBack); } catch (e) { HS = null; }
+
+/* ===== โหลดข้อมูล / เปลี่ยนหน้า ===== */
+// จำรายการเครื่องไว้ในมือถือ: เปิดครั้งหน้าเห็นทันที ระหว่างนั้น (S.stale) ยังบันทึกผลไม่ได้
+function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function applyData(d) {
+  S.machines = d.machines; S.testers = d.testers; S.stale = S.oldDay = S.upErr = false;
+  try { localStorage.setItem('bbsCache', JSON.stringify({ day: today(), machines: d.machines, testers: d.testers })); } catch (e) { }
+}
+function restoreCache() {
+  try {
+    var c = JSON.parse(localStorage.getItem('bbsCache'));
+    if (!c || !c.machines.length || !c.testers) return;
+    S.machines = c.machines; S.testers = c.testers; S.stale = true; S.oldDay = c.day !== today();   // ของวันก่อน: ไม่โชว์ผล
+    render();
+  } catch (e) { }
+}
+// ข้อมูลใหม่มาแล้วขณะอยู่หน้าทดสอบ: วาดใหม่โดยคงค่าที่พิมพ์ไว้
+function redrawTest() {
+  if (!cur()) { toast('ไม่พบเครื่อง ' + S.code + ' แล้ว', true); return leaveHome(); }
+  var typing = document.activeElement && document.activeElement.id === 'note';
+  render(); if (typing && $('#note')) $('#note').focus();
+}
+function load() {   // คืน true ถ้าโหลดสำเร็จ
+  return call('getData').then(function (d) {
+    var had = S.err, was = S.stale; S.err = ''; applyData(d);
+    if (was && S.view === 'test' && $('#w')) redrawTest();
+    else if (had || S.view !== 'test' || !$('#w')) render();   // กำลังกรอกอยู่ ไม่วาดทับ
+    return true;
+  }).catch(function (e) {
+    if (S.locked) return false;
+    if (S.machines.length) { toast('โหลดข้อมูลใหม่ไม่ได้: ' + e.message, true); if (S.stale) { S.upErr = true; if (S.view === 'home') render(); else if (S.view === 'test' && $('#w')) redrawTest(); } } else { S.err = e.message; render(); }
+    return false;
+  });
+}
+function leaveHome() { S.draft = null; go('home'); S.draft = null; refreshQuiet(); }
+function backToMachine(code) { return function () { if (S.view === 'machine' && S.code === code) go('machine'); }; }
+var loadedAt = 0;
+function refreshQuiet() {   // ซิงก์ข้อมูลเงียบๆ: วาดใหม่เฉพาะตอนอยู่หน้าแรกและไม่มีหน้าต่างเปิดอยู่ (กันล้างค่าที่กำลังพิมพ์)
+  loadedAt = Date.now();
+  call('getData').then(function (d) {
+    var was = S.stale; applyData(d);
+    if (S.view === 'home' && !document.querySelector('.ov')) render(); else if (was && S.view === 'test' && $('#w')) redrawTest();
+  }).catch(function () {});
+}
+var ORDER = { home: 0, test: 1, machine: 2, settings: 1 };
+function slide(from, to) {
+  var a = $('#app'); a.classList.remove('enter', 'enterb');
+  void a.offsetWidth; a.classList.add((ORDER[to] >= ORDER[from]) ? 'enter' : 'enterb');
+}
+function go(view, code) {
+  if (code) S.code = code;
+  if (S.view === 'home' && view !== 'home') S.homeY = window.pageYOffset;   // จำว่าเลื่อนถึงไหน
+  if (view !== S.view) slide(S.view, view);
+  S.view = view; guard();
+  if (view === 'machine') {
+    var want = S.code, still = function () { return S.view === 'machine' && S.code === want; };   // ผลที่มาช้าต้องไม่ทับหน้าอื่น
+    S.detail = null; S.detErr = ''; render(); window.scrollTo(0, 0);
+    call('getMachine', want).then(function (d) { if (!d) throw new Error('ข้อมูลเครื่องว่าง'); if (still()) { S.detail = d; render(); } })
+      .catch(function (e) { if (still()) { S.detErr = e.message; render(); } });
+  } else { render(); window.scrollTo(0, view === 'home' ? S.homeY || 0 : 0); }
+}
+
+/* ===== หน้าแรก ===== */
+function homeHTML() {
+  // ยอด ป้ายเตือน และปุ่มเครื่องถัดไป เป็นของแท็บที่เปิดอยู่เท่านั้น
+  var ms = S.machines, loc = S.tab === 'in' ? IN : OUT;
+  var at = function (l) { return ms.filter(function (m) { return m.loc === l; }); };
+  var list = at(loc), act = list.filter(function (m) { return m.status !== RP; });
+  var num = function (st) { return list.filter(function (m) { return m.status === st; }).length; };
+  var done = act.filter(function (m) { return m.testedToday; }).length, ban = num(BAN), rt = num(RT), rp = num(RP);
+  var next = act.filter(function (m) { return !m.testedToday; })[0];
+  var pct = act.length ? Math.round(done * 100 / act.length) : 0;
+  var cards = list.map(function (m) {
+    var cls = '', lbl, det;
+    if (S.oldDay) return '<button class="mc" data-a="open" data-c="' + esc(m.code) + '"><div class="code">' + esc(m.code) + '</div><div class="pl"><b>...</b><span>กำลังอัปเดต</span></div></button>';
+    if (m.status === BAN) { cls = 'r'; lbl = 'งดใช้งาน'; det = 'ไม่ผ่านซ้ำ ' + m.lastWeight + ' g'; }
+    else if (m.status === RP) { cls = 'w'; lbl = 'ส่งซ่อม'; det = 'ห้ามใช้จนกว่าจะรับกลับ'; }
+    else if (m.status === RT) { cls = 'w'; lbl = 'รอทดสอบซ้ำ'; det = 'ไม่ผ่าน ' + m.lastWeight + ' g · ห้ามใช้'; }
+    else if (m.testedToday) { cls = 'g'; lbl = 'ผ่าน'; det = m.lastWeight + ' g · ' + String(m.lastAt).slice(-5); }
+    else if (m.loc === IN) { lbl = 'รอทดสอบ'; det = 'วันนี้ยังไม่ทดสอบ'; }
+    else { lbl = 'ออกหน่วย'; det = 'ยังไม่ทดสอบวันนี้'; }
+    var tag = m.loc !== m.type ? ' <span class="chip y" style="padding:0 8px;font-size:12px">ยืมมา</span>' : '';
+    return '<button class="mc ' + (m.status === BAN ? 'bad' : m.status === RT || m.status === RP ? 'warn' : m.testedToday ? 'done' : '') + '" data-a="open" data-c="' + esc(m.code) + '"><div class="code">' + esc(m.code) + tag + '</div><div class="pl ' + cls + '"><b>' + lbl + '</b><span>' + esc(det) + '</span></div></button>';
+  }).join('') || '<div class="empty">' + 'ไม่มีเครื่องในหมวดนี้' + '</div>';
+  return '<div class="hdr" style="flex-direction:column;gap:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%"><div class="sub">โรงพยาบาลระยอง · งานธนาคารเลือด</div>' +
+    '<div style="display:flex;gap:10px;flex:none"><button class="ibtn" data-a="refresh" aria-label="รีเฟรช">' + IC.ref + '</button><button class="ibtn" data-a="cfg" aria-label="ตั้งค่า">' + IC.cfg + '</button></div></div>' +
+    '<h1 style="white-space:nowrap;font-size:min(25px,6.6vw)">ทดสอบเครื่องเขย่าถุงเลือด</h1></div>' +
+    '<div class="main"><div class="tabs">' +
+    [['in', IN], ['out', OUT]].map(function (x) {   // จุดแดง = อีกแท็บมีเครื่องไม่ผ่าน
+      var a = at(x[1]), warn = !S.oldDay && a.some(function (m) { return m.status === BAN || m.status === RT; });
+      return '<button class="tab ' + (S.tab === x[0] ? 'on' : '') + '" data-a="tab" data-c="' + x[0] + '">' + x[1] + ' ' + a.length + (warn && S.tab !== x[0] ? '<i class="dot" role="img" aria-label="มีเครื่องไม่ผ่าน"></i>' : '') + '</button>';
+    }).join('') +
+    '</div>' + (S.upErr ? '<button class="mini upd" data-a="refresh">อัปเดตไม่ได้ · แตะลองใหม่</button>' : S.stale ? '<div class="upd" role="status">กำลังอัปเดต...</div>' : '') + (S.oldDay ? '' : '<div class="sum cmp"><div class="top"><b style="font-size:14px">' + loc + ' ทดสอบแล้ววันนี้</b><b style="font-size:20px">' + done + ' / ' + act.length + '</b></div><div class="bar-bg"><div class="bar-fg" style="width:' + pct + '%"></div></div>' + (ban || rt || rp ? '<div class="chips">' : '') +
+    (ban ? '<span class="chip r">งดใช้งาน ' + ban + '</span>' : '') + (rt ? '<span class="chip w">รอทดสอบซ้ำ ' + rt + '</span>' : '') + (rp ? '<span class="chip w">ส่งซ่อม ' + rp + '</span>' : '') + (ban || rt || rp ? '</div>' : '') + '</div>') + cards + '</div>' +
+    "<div class=\"bar\">" + (S.oldDay ? '<button class="btn w" disabled>' + (S.upErr ? 'ยังอัปเดตไม่ได้' : 'กำลังอัปเดต...') + '</button>' : next ? '<button class="btn" data-a="open" data-c="' + esc(next.code) + '">ทดสอบเครื่องถัดไป (' + esc(next.code) + ')</button>' : '<button class="btn w" disabled>' + (act.length ? 'เครื่อง' + loc + 'ทดสอบครบแล้ววันนี้' : 'ไม่มีเครื่องให้ทดสอบ') + '</button>') + '</div>';
+}
+
+/* ===== หน้าทดสอบ ===== */
+var QN = ['น้ำหนักเกินเกณฑ์', 'น้ำหนักต่ำกว่าเกณฑ์', 'ปรับเครื่องแล้ว'];   // หมายเหตุสำเร็จรูป: 1 = เกิน, 2 = ต่ำ, ที่เหลือใช้ได้ทั้งคู่ (เพิ่มต่อท้ายได้)
+var HINT = 'ตุ้ม 500 g · ช่วงที่ผ่าน 490 – 510 g';
+// ปุ่มตัวเลขในแอป (ไม่ใช้คีย์บอร์ดมือถือ จอจึงไม่กระโดด)
+function pressKey(k) {
+  var w = $('#w'), v = w.value; S.judge = false;
+  if (k === 'del') v = v.slice(0, -1);
+  else if (k === '.') { if (v.indexOf('.') < 0) v = (v || '0') + '.'; }
+  else if (/\.\d\d$/.test(v) || v.replace(/\..*/, '').length >= 4 && v.indexOf('.') < 0) return;   // สูงสุด 9999.99
+  else v = (v === '0' ? '' : v) + k;
+  w.value = v; onWeight();
+}
+// เปิดช่องหมายเหตุ และเลื่อนให้เห็น
+function showNote(on) {
+  var b = $('#nb'), was = b.hidden; b.hidden = !on; $('#nadd').hidden = on;
+  if (on && was) b.scrollIntoView({ block: 'nearest' });
+}
+// แสดงเฉพาะปุ่มที่ตรงกับค่า และลบคำที่ขัดกับน้ำหนัก (เช่น แก้จากเกินเป็นต่ำ)  bad = ลำดับใน QN ที่ใช้ไม่ได้, -1 = ผ่าน
+function fitNotes(bad) {
+  var drop = bad < 0 ? QN.slice(0, 2) : [QN[bad]], n = $('#note');
+  [].forEach.call(document.querySelectorAll('#qn .mini'), function (b) { b.hidden = drop.indexOf(b.dataset.c) >= 0; });
+  n.value = n.value.split(', ').filter(function (x) { return drop.indexOf(x) < 0; }).join(', ');
+}
+function paintWho() { $('#whop').classList.toggle('ask', !$('#who').value); }
+function quickNote(x) {
+  var n = $('#note'), a = n.value.split(', ').filter(Boolean), i = a.indexOf(x);
+  if (i < 0) a.push(x); else a.splice(i, 1);
+  n.value = a.join(', ');
+}
+function testHTML() {
+  var m = cur(); if (!m) return '<div class="empty">ไม่พบเครื่อง</div>';
+  var out = m.loc === OUT, n = nowTxt();
+  var st = m.status === BAN ? '<span class="chip r">งดใช้งาน</span>' : m.status === RT ? '<span class="chip w">รอทดสอบซ้ำ</span>' : m.status === RP ? '<span class="chip w">ส่งซ่อม</span>' : '';
+  var why = m.status === BAN ? 'ทดสอบซ้ำจนผ่านจึงใช้งานได้' : m.status === RT ? 'ปรับเครื่องแล้วทดสอบอีก 1 ครั้ง ห้ามใช้จนกว่าจะผ่าน' : m.status === RP ? 'กดรับกลับที่หน้าข้อมูลเครื่อง (ปุ่ม ⓘ) ก่อนจึงจะทดสอบได้' : '';
+  return '<div class="hdr hc"><button class="ibtn" data-a="home" aria-label="กลับ">' + IC.back + '</button><h1>' + esc(m.code) + '</h1>' +
+    '<button class="ibtn" data-a="info" aria-label="ข้อมูลเครื่อง">' + IC.info + '</button></div>' +
+    '<div class="main tst"><div class="rnd"><div class="rl"><b>' + (out ? 'รอบออกหน่วย' : 'ในตึก รอบประจำวัน') + '</b><time>' + n.d.replace(/ \d{4}$/, '') + ' ' + n.t + '</time></div>' + (!S.stale && m.lastWeight !== '' && m.lastWeight != null ? '<div class="last">' + (m.testedToday ? 'วันนี้ทดสอบแล้ว ' : 'ครั้งก่อน ') + esc(m.lastWeight) + ' g ' + esc(m.lastResult) + ' (' + esc(m.testedToday ? String(m.lastAt).slice(-5) : m.lastAt) + ')</div>' : '') + (st && !S.oldDay ? '<div class="rw">' + st + why + '</div>' : '') + '</div>' +
+    '<div id="wc" class="wcard"><svg class="wic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 7.5a2.5 2.5 0 115 0"/><path d="M7.2 8.5h9.6l2.6 10.5a1 1 0 01-1 1.3H5.6a1 1 0 01-1-1.3z"/><path d="M9.5 15h5"/></svg><div class="wtop"><input id="w" type="text" readonly tabindex="-1" autocomplete="off" placeholder="0" aria-label="น้ำหนักที่อ่านได้จากเครื่อง (กรัม)"><span style="font-size:22px;font-weight:600">g</span></div><div id="res" class="wres"><span class="rh">' + HINT + '</span></div></div>' +
+    '<div class="wrow"><label class="whop" id="whop"><span>ผู้ทดสอบ</span><select id="who">' + testerOpts(getTester()) + '</select></label><button class="mini" id="nadd" data-a="note">+ หมายเหตุ</button></div>' +
+    '<div class="fld nb" id="nb" hidden><label for="note">หมายเหตุ <span id="req" style="color:var(--red)"></span></label><div id="qn" class="qn" hidden>' + QN.map(function (x) { return '<button class="mini" data-a="qn" data-c="' + x + '">' + x + '</button>'; }).join('') + '</div><input id="note" class="in" type="text" enterkeyhint="done" placeholder="หรือพิมพ์เอง"></div></div>' +
+    '<div class="bar tbar">' + (m.status === RP ? '' : '<div class="pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map(function (k) { return '<button class="key" data-a="key" data-c="' + k + '"' + (k === 'del' ? ' aria-label="ลบ">' + IC.del : k === '.' ? ' aria-label="จุด" style="font-size:40px;padding-bottom:18px">.' : '>' + k) + '</button>'; }).join('') + '</div>') + (S.upErr ? '<button class="btn" id="save" data-a="refresh">อัปเดตไม่ได้ · แตะลองใหม่</button>' :
+      '<button class="btn" id="save" data-a="save"' + (m.status === RP || S.stale ? ' disabled' : '') + '>' + (S.stale ? 'กำลังอัปเดต...' : 'บันทึกผล') + '</button>') + '</div>';
+}
+// เหลือเฉพาะตัวเลขกับจุดเดียว (รองรับเลขไทยและจุลภาคจากคีย์บอร์ดแอนดรอยด์)
+function cleanNum(v) {
+  v = v.replace(/[๐-๙]/g, function (c) { return c.charCodeAt(0) - 0x0E50; }).replace(/,/g, '.').replace(/[^0-9.]/g, '');
+  var i = v.indexOf('.'); return i < 0 ? v : v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, '');
+}
+function onWeight() {
+  var cv = cleanNum($('#w').value); if (cv !== $('#w').value) $('#w').value = cv;
+  $('#w').style.fontSize = cv.length > 5 ? '40px' : '';   // เลขยาวไม่ให้ชนไอคอน
+  $('#w').style.width = (Math.max(1, $('#w').value.replace(/[.,]/g, '').length) + (/[.,]/.test($('#w').value) ? .5 : .1)) + 'ch';   // ช่องกว้างตามตัวเลข ให้ g อยู่ติดกัน
+  var w = parseFloat($('#w').value.replace(',', '.')), r = $('#res'), c = $('#wc');
+  var judge = isFinite(w) && w > 0 && (w >= 100 || S.judge);   // พิมพ์ยังไม่ครบ 3 หลัก อย่าเพิ่งตัดสิน
+  var over = judge && Math.abs(Math.round((w - 500) * 100) / 100) > 10;
+  fitNotes(over ? (w > 500 ? 1 : 0) : -1);
+  $('#qn').hidden = !over; showNote(over || !!$('#note').value || !!S.noteOpen);
+  if (!judge) { c.className = 'wcard'; r.className = 'wres'; r.innerHTML = '<span class="rh">' + HINT + '</span>'; $('#req').textContent = ''; return; }
+  var diff = Math.round((w - 500) * 100) / 100, pass = Math.abs(diff) <= 10;
+  c.className = 'wcard ' + (pass ? 'ok' : 'bad'); r.className = 'wres ' + (pass ? 'ok' : 'bad');
+  r.innerHTML = '<span class="rt">' + (pass ? IC.ok : IC.bad) + (pass ? 'ผ่าน' : 'ไม่ผ่าน') + '</span><span>ต่าง ' + (diff > 0 ? '+' : '') + String(diff).replace('-', '−') + ' g</span>';
+  $('#req').textContent = pass ? '' : '(ต้องกรอกเมื่อไม่ผ่าน)';
+}
+function doSave() {
+  if (S.stale) return toast('รออัปเดตข้อมูลก่อน', true);
+  var b = $('#save'), p = { code: S.code, weight: $('#w').value, tester: $('#who').value, note: $('#note').value };
+  if (!p.weight.trim()) return toast('กรอกน้ำหนักก่อน', true);
+  if (!p.tester) return toast('เลือกผู้ทดสอบ', true);
+  if (Math.abs(Math.round((parseFloat(p.weight) - 500) * 100) / 100) > 10 && !p.note.trim()) { S.judge = true; onWeight(); $('#nb').scrollIntoView({ block: 'nearest' }); return toast('ไม่ผ่าน แตะเลือกหมายเหตุก่อนบันทึก', true); }
+  b.disabled = true; b.textContent = 'กำลังบันทึก...';
+  call('saveTest', p).then(function (r) {
+    setTester(p.tester); buzz(r.pass);
+    toast(r.pass ? 'บันทึกแล้ว: ผ่าน' : r.status === BAN ? 'ไม่ผ่านซ้ำ: เครื่องงดใช้งาน' : 'ไม่ผ่าน: ปรับเครื่องแล้วทดสอบซ้ำอีก 1 ครั้ง', !r.pass);
+    var stay = S.view === 'test' && S.code === p.code;   // ยังอยู่หน้าเดิมไหม (อาจกดย้อนกลับไปเครื่องอื่นแล้ว)
+    var m = S.machines.filter(function (x) { return x.code === p.code; })[0], base = r.pass ? 'บันทึกแล้ว: ผ่าน' : r.status === BAN ? 'ไม่ผ่านซ้ำ: เครื่องงดใช้งาน' : 'ไม่ผ่าน: ปรับเครื่องแล้วทดสอบซ้ำอีก 1 ครั้ง';
+    if (m) {   // อัปเดตในเครื่องทันที ไม่รอโหลดใหม่ (เร็วขึ้น) แล้วค่อยซิงก์เงียบๆ ทีหลัง
+      var d = new Date(), pd = function (n) { return ('0' + n).slice(-2); };
+      m.status = r.status; m.testedToday = true; m.lastResult = r.pass ? 'ผ่าน' : 'ไม่ผ่าน';
+      m.lastWeight = parseFloat(p.weight);
+      m.lastAt = d.getDate() + ' ' + TH_M[d.getMonth()] + ' ' + pd(d.getHours()) + ':' + pd(d.getMinutes());
+    }
+    var nx = m && S.machines.filter(function (x) { return x.loc === m.loc && x.status !== RP && !x.testedToday; })[0];
+    if (m && !nx) toast(base + ' · เครื่อง' + m.loc + 'ครบแล้ว', !r.pass);
+    if (stay) leaveHome(); else { if (S.view === 'home') render(); refreshQuiet(); }
+  }).catch(function (e) { toast(e.message, true); b.disabled = false; b.textContent = 'บันทึกผล'; });
+}
+
+/* ===== หน้าข้อมูลเครื่อง + ย้ายเครื่อง ===== */
+function machineHTML() {
+  var d = S.detail, m = cur();
+  var chip = m ? '<span class="chip ' + (m.status === BAN ? 'r' : m.status === RT || m.status === RP ? 'w' : 'g') + '">' + esc(m.status) + '</span>' : '';
+  var head = '<div class="hdr hc"><button class="ibtn" data-a="back" aria-label="กลับ">' + IC.back + '</button><h1>' + esc(S.code) + '</h1><span class="sp"></span></div>';
+  if (S.detErr) return head + '<div class="main"><div class="empty">โหลดข้อมูลเครื่องไม่สำเร็จ<br>' + esc(S.detErr) + '</div><button class="btn s" data-a="mreload">ลองใหม่</button></div>';
+  if (!d) return head + '<div class="main"><div class="empty load" role="status">กำลังโหลด...</div></div>';
+  var to = d.loc === IN ? OUT : IN;
+  var tests = d.tests.map(function (t) { return '<div class="lr"><div class="t">' + esc(t.when) + '<small>' + esc(t.round) + ' · ' + esc(t.who) + '</small></div><div style="flex:none"><b>' + esc(t.weight) + ' g</b> <span class="chip ' + (t.result === 'ผ่าน' ? 'g' : 'r') + '">' + esc(t.result) + '</span></div></div>'; }).join('') || '<div class="empty">ยังไม่มีประวัติ</div>';
+  var repairs = (d.repairs || []).map(function (r) { return '<div class="lr"><div class="t">' + esc(r.symptom) + '<small>ส่ง ' + esc(r.sent) + ' · โดย ' + esc(r.by) + '</small><small>' + (r.back ? 'รับกลับ ' + esc(r.back) + ' · ' + esc(r.fixed) + ' · โดย ' + esc(r.recv) : 'ยังไม่รับกลับ') + '</small></div></div>'; }).join('') || '<div class="empty">ยังไม่เคยซ่อม</div>';
+  var moves = d.moves.map(function (v) { return '<div class="lr"><div class="t">' + esc(v.route) + '<small>' + esc(v.when) + ' · โดย ' + esc(v.who) + '</small></div></div>'; }).join('') || '<div class="empty">ยังไม่เคยย้าย</div>';
+  return head + '<div class="main" style="gap:20px"><div class="sum"><span style="font-size:14px;color:#4A3B3B">ตำแหน่งปัจจุบัน</span><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b style="font-size:22px">' + esc(d.loc) + '</b>' + chip + '</div><span style="font-size:14px;color:#4A3B3B">ประเภทประจำ: ' + esc(d.type) + (d.loc !== d.type ? ' · ยืมมา' : '') + '</span>' + (m && m.status === RP ? '<span style="font-size:14px">ส่งซ่อมอยู่ ย้ายและทดสอบไม่ได้จนกว่าจะรับกลับ</span>' : '') + '</div>' +
+    '<div><h2>ข้อมูลประจำเครื่อง</h2>' + d.info.map(function (r) { return '<div class="kv"><span>' + esc(r.label) + '</span><b>' + esc(r.value) + '</b></div>'; }).join('') + '</div>' +
+    '<div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">ทดสอบล่าสุด</h2>' + (d.tests.length && m && m.status !== RP ? '<button class="mini" data-a="fixlast">แก้ไขผลล่าสุด</button>' : '') + '</div>' + tests + '</div><div><h2>ประวัติการย้าย</h2>' + moves + '</div><div><h2>ประวัติซ่อม</h2>' + repairs + '</div></div>' +
+    (m && m.status === RP ? '<div class="bar"><button class="btn" data-a="rrecv">รับกลับจากซ่อม</button></div>' :
+      '<div class="bar duo"><button class="btn w" data-a="manage" data-c="' + esc(to) + '">จัดการเครื่อง</button><button class="btn" data-a="open" data-c="' + esc(S.code) + '">ทดสอบเครื่องนี้</button></div>');
+}
+// ย้าย / สลับ / ส่งซ่อม รวมไว้ที่เดียว กันกดพลาด
+function manageSheet(to) {
+  openSheet('<h3>จัดการ ' + esc(S.code) + '</h3><button class="btn w s" data-a="move" data-c="' + esc(to) + '">' + IC.swap + ' ย้ายเครื่องไป' + esc(to) + '</button><button class="btn w s" data-a="swap">' + IC.swap + ' สลับกับเครื่องอื่น</button>' +
+    '<button class="btn w s" style="color:var(--red)" data-a="rsend">ส่งซ่อมเครื่องนี้</button><button class="btn w s" data-a="close">ปิด</button>');
+}
+function moveSheet(to) {
+  var from = to === IN ? OUT : IN;
+  openSheet('<h3>ย้าย ' + esc(S.code) + '<br>จาก' + esc(from) + ' → ' + esc(to) + '</h3><div class="fld"><label for="mwho">ผู้ย้าย</label><select id="mwho" class="in sel">' + testerOpts(getTester()) + '</select></div>' +
+    '<button class="btn" id="mgo" data-a="movego" data-c="' + esc(to) + '">ยืนยันย้ายเครื่อง</button><button class="btn w s" data-a="close">ยกเลิก</button>');
+}
+function repairSheet(kind) {
+  var send = kind === 'send';
+  openSheet('<h3>' + (send ? 'ส่งซ่อม ' + esc(S.code) : 'รับ ' + esc(S.code) + ' กลับจากซ่อม') + '</h3>' +
+    '<div class="fld"><label for="rtx">' + (send ? 'อาการเสีย' : 'ซ่อมอะไร') + '</label><input id="rtx" class="in" type="text" placeholder="' + (send ? 'เช่น ไม่เขย่า มีเสียงดัง' : 'เช่น เปลี่ยนมอเตอร์') + '"></div>' +
+    '<div class="fld"><label for="rwho">' + (send ? 'ผู้แจ้ง' : 'ผู้รับ') + '</label><select id="rwho" class="in sel">' + testerOpts(getTester()) + '</select></div>' +
+    (send ? '' : '<div class="note">รับกลับแล้วสถานะเป็น "รอทดสอบซ้ำ" ต้องทดสอบผ่านก่อนใช้งาน</div>') +
+    '<button class="btn" id="rgo" data-a="rgo" data-c="' + kind + '">' + (send ? 'ยืนยันส่งซ่อม' : 'ยืนยันรับกลับ') + '</button><button class="btn w s" data-a="close">ยกเลิก</button>');
+}
+function doRepair(kind) {
+  var code = S.code;
+  var send = kind === 'send', who = $('#rwho').value, tx = $('#rtx').value.trim(), b = $('#rgo');
+  if (!tx) return toast(send ? 'กรอกอาการเสีย' : 'กรอกว่าซ่อมอะไร', true);
+  if (!who) return toast(send ? 'เลือกผู้แจ้ง' : 'เลือกผู้รับ', true);
+  b.disabled = true;
+  call(send ? 'sendRepair' : 'receiveRepair', send ? { code: S.code, symptom: tx, who: who } : { code: S.code, fixed: tx, who: who }).then(function () {
+    setTester(who); closeSheet(); toast(send ? 'บันทึกส่งซ่อมแล้ว' : 'รับกลับแล้ว ต้องทดสอบซ้ำก่อนใช้');
+    return load().then(backToMachine(code));
+  }).catch(function (e) { toast(e.message, true); b.disabled = false; });
+}
+function swapSheet() {
+  var m = cur(), opts = S.machines.filter(function (x) { return x.loc !== m.loc && x.status !== RP; });
+  if (!opts.length) return openSheet('<h3>สลับ ' + esc(S.code) + '</h3><div class="note">ไม่มีเครื่องที่' + (m.loc === IN ? OUT : IN) + 'ให้สลับ</div><button class="btn w s" data-a="close">ปิด</button>');
+  openSheet('<h3>สลับ ' + esc(S.code) + ' (' + esc(m.loc) + ')<br>กับเครื่องที่อยู่' + esc(m.loc === IN ? OUT : IN) + '</h3>' +
+    '<div class="fld"><label for="sw_b">เลือกเครื่อง</label><select id="sw_b" class="in sel">' + opts.map(function (x) { return '<option value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fld"><label for="sw_who">ผู้ย้าย</label><select id="sw_who" class="in sel">' + testerOpts(getTester()) + '</select></div>' +
+    '<div class="note" id="sw_n"></div>' +
+    '<button class="btn" id="sw_go" data-a="swapgo">ยืนยันสลับเครื่อง</button><button class="btn w s" data-a="close">ยกเลิก</button>');
+  var upd = function () { var b = $('#sw_b').value, m2 = m; $('#sw_n').innerHTML = esc(S.code) + ' ไป' + esc(m2.loc === IN ? OUT : IN) + '<br>' + esc(b) + ' ไป' + esc(m2.loc); };
+  $('#sw_b').addEventListener('change', upd); upd();
+}
+function doSwap() {
+  var code = S.code;
+  var b = $('#sw_b').value, who = $('#sw_who').value, g = $('#sw_go');
+  if (!who) return toast('เลือกผู้ย้าย', true);
+  g.disabled = true;
+  call('swapMachines', { a: S.code, b: b, who: who }).then(function () {
+    setTester(who); closeSheet(); toast('สลับเครื่องแล้ว');
+    return load().then(backToMachine(code));
+  }).catch(function (e) { toast(e.message, true); g.disabled = false; });
+}
+function fixSheet() {
+  var t = S.detail.tests[0];
+  openSheet('<h3>แก้ผลทดสอบล่าสุด ' + esc(S.code) + '</h3><div class="note">ล่าสุด: ' + esc(t.weight) + ' g · ' + esc(t.result) + '<br>' + esc(t.when) + ' · ' + esc(t.who) + '</div>' +
+    '<div class="fld"><label for="fx_w">น้ำหนักที่ถูกต้อง (g)</label><input id="fx_w" class="in" type="text" inputmode="decimal" value="' + esc(t.weight) + '"></div>' +
+    '<div class="fld"><label for="fx_n">หมายเหตุ (ต้องกรอกถ้าไม่ผ่าน)</label><input id="fx_n" class="in" type="text" value="' + esc(String(t.note || '').replace(/\s*\[[^\]]*โดยผู้ดูแล\]/g, '')) + '"></div>' +
+    '<div class="fld"><label for="fx_p">PIN ผู้ดูแล</label><input id="fx_p" class="in pw" type="text" autocapitalize="off" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN 4 หลัก"></div>' +
+    '<button class="btn" id="fx_go" data-a="fixgo" data-c="save">บันทึกการแก้ไข</button>' +
+    '<button class="btn w s" style="color:var(--red)" data-a="fixgo" data-c="cancel">ยกเลิกผลนี้ (ผลจะไม่นับ)</button><button class="btn w s" data-a="close">ปิด</button>');
+}
+function doFix(kind) {
+  var code = S.code;
+  var pin = $('#fx_p').value, rm = kind === 'cancel';
+  if (!pin) return toast('ใส่ PIN', true);
+  if (rm && !sure($('[data-a=fixgo][data-c=cancel]'), 'แตะอีกครั้งเพื่อยกเลิกผลนี้')) return;
+  var btns = document.querySelectorAll('.sheet .btn'); [].forEach.call(btns, function (x) { x.disabled = true; });
+  call('correctLastTest', pin, { code: S.code, weight: $('#fx_w').value, note: $('#fx_n').value, remove: rm }).then(function () {
+    closeSheet(); toast(rm ? 'ยกเลิกผลแล้ว' : 'แก้ไขแล้ว');
+    return load().then(backToMachine(code));
+  }).catch(function (e) { toast(e.message, true); [].forEach.call(btns, function (x) { x.disabled = false; }); });
+}
+function doMove(to) {
+  var code = S.code;
+  var who = $('#mwho').value, b = $('#mgo');
+  if (!who) return toast('เลือกผู้ย้าย', true);
+  b.disabled = true;
+  call('moveMachine', { code: S.code, to: to, who: who }).then(function () {
+    setTester(who); closeSheet(); toast('ย้ายเครื่องแล้ว');
+    return load().then(backToMachine(code));
+  }).catch(function (e) { toast(e.message, true); b.disabled = false; });
+}
+
+/* ===== ตั้งค่า (ต้องใส่ PIN) ===== */
+function pinSheet() {
+  openSheet('<h3>ใส่ PIN เพื่อเข้าตั้งค่า</h3><div class="fld"><input id="pin" class="in pw" type="text" autocapitalize="off" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN 4 หลัก" aria-label="PIN" style="text-align:center;font-size:24px;letter-spacing:8px"></div>' +
+    '<button class="btn" id="pgo" data-a="pingo">เข้าตั้งค่า</button><button class="btn w s" data-a="close">ยกเลิก</button>');
+  setTimeout(function () { var p = $('#pin'); if (p) p.focus(); }, 50);
+}
+function doPin() {
+  var pin = $('#pin').value, b = $('#pgo'); b.disabled = true;
+  call('getSettings', pin).then(function (c) { S.pin = pin; S.cfg = c; S.cfgTab = 'm'; S.cfgOrd = null; closeSheet(); go('settings'); })
+    .catch(function (e) { toast(e.message, true); b.disabled = false; });
+}
+function reloadCfg() { return call('getSettings', S.pin).then(function (c) { S.cfg = c; S.testers = c.testers; if (S.view === 'settings') render(); }); }
+function cancelOrd() { S.cfg.machines = S.cfgOrd.old; S.cfgOrd = null; render(); }
+function settingsHTML() {
+  var c = S.cfg, body = '';
+  if (S.cfgTab === 'm') {
+    if (S.cfgOrd) {
+      body = '<div class="note"><b>กำลังจัดลำดับเครื่อง</b><br>กด ▲ ▼ ย้ายเครื่อง ลำดับนี้ใช้ร่วมกันทุกคน แล้วกด "เสร็จ" เพื่อบันทึก</div>' + c.machines.map(function (m, i) {
+        return '<div class="lr ordrow' + (S.cfgOrd.hl === m.code ? ' hl' : '') + '"><div class="t" style="display:flex;align-items:center;gap:10px"><span class="no">' + (i + 1) + '</span>' + esc(m.code) + ' <span class="chip">' + esc(m.type) + '</span></div>' +
+          '<div style="display:flex;gap:10px"><button class="ob" data-a="up" data-c="' + esc(m.code) + '" aria-label="เลื่อนขึ้น"' + (i === 0 ? ' disabled' : '') + '>▲</button><button class="ob" data-a="dn" data-c="' + esc(m.code) + '" aria-label="เลื่อนลง"' + (i === c.machines.length - 1 ? ' disabled' : '') + '>▼</button></div></div>';
+      }).join('');
+    } else body = '<div style="display:flex;gap:10px"><button class="btn s" style="flex:1" data-a="medit" data-c="">+ เพิ่มเครื่อง</button><button class="btn w s" style="flex:1" data-a="ordgo">จัดลำดับ</button></div>' + c.machines.map(function (m) {
+      return '<div class="lr"><div class="t">' + esc(m.code) + ' <span class="chip">' + esc(m.type) + '</span><small>ครุภัณฑ์ ' + esc(m.asset || '-') + ' · SN ' + esc(m.sn || '-') + '</small></div><button class="mini" data-a="medit" data-c="' + esc(m.code) + '">แก้ไข</button></div>';
+    }).join('');
+  } else if (S.cfgTab === 't') {
+    body = '<div style="display:flex;gap:8px"><input id="tn" class="in" style="height:50px" type="text" placeholder="ชื่อผู้ทดสอบใหม่" aria-label="ชื่อผู้ทดสอบใหม่"><button class="mini" style="padding:4px 18px" data-a="tadd">เพิ่ม</button></div>' +
+      (c.testers.map(function (n) { return '<div class="lr"><div class="t">' + esc(n) + '</div><button class="mini" data-a="tdel" data-c="' + esc(n) + '">ลบ</button></div>'; }).join('') || '<div class="empty">ยังไม่มีผู้ทดสอบ</div>');
+  } else {
+    body = '<div class="fld"><label for="po">PIN เดิม</label><input id="po" class="in pw" type="text" autocapitalize="off" inputmode="numeric" maxlength="4"></div><div class="fld"><label for="pn">PIN ใหม่ (ตัวเลข 4 หลัก)</label><input id="pn" class="in pw" type="text" autocapitalize="off" inputmode="numeric" maxlength="4"></div><button class="btn s" data-a="pchg">เปลี่ยน PIN</button>';
+    body += '<div class="fld" style="margin-top:20px"><label for="kn">รหัสทีมใหม่ (อย่างน้อย 6 ตัว)</label><input id="kn" class="in" type="text" autocapitalize="off" autocomplete="off" autocorrect="off"></div><button class="btn w" data-a="kchg">เปลี่ยนรหัสทีม</button>';
+  }
+  return '<div class="hdr hc"><button class="ibtn" data-a="home2" aria-label="กลับ">' + IC.back + '</button><h1 class="th">ตั้งค่า</h1><span class="sp"></span></div>' +
+    '<div class="main"><div class="tabs">' + [['m', 'เครื่อง'], ['t', 'ผู้ทดสอบ'], ['p', 'รหัส']].map(function (x) { return '<button class="tab ' + (S.cfgTab === x[0] ? 'on' : '') + '" data-a="ctab" data-c="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' + body + '</div>' +
+    (S.cfgOrd && S.cfgTab === 'm' ? '<div class="bar"><button class="btn" id="osv" data-a="ordsave">เสร็จ บันทึกลำดับ</button><button class="btn w s" data-a="ordcancel">ยกเลิก</button></div>' : '');
+}
+function moveCfg(code, dir) {
+  var a = S.cfg.machines, i = a.map(function (m) { return m.code; }).indexOf(code), j = i + dir;
+  if (i < 0 || j < 0 || j >= a.length) return;
+  var t = a[i]; a[i] = a[j]; a[j] = t; S.cfgOrd.hl = code; render();
+}
+function saveCfgOrd() {
+  var b = $('#osv'); b.disabled = true; b.textContent = 'กำลังบันทึก...';
+  call('saveOrder', S.pin, S.cfg.machines.map(function (m) { return m.code; })).then(function () { S.cfgOrd = null; toast('บันทึกลำดับแล้ว'); return reloadCfg().then(load); })
+    .catch(function (e) { toast(e.message, true); b.disabled = false; b.textContent = 'เสร็จ บันทึกลำดับ'; });
+}
+function machineForm(code) {
+  var m = code ? S.cfg.machines.filter(function (x) { return x.code === code; })[0] : null;
+  S.edit = { isNew: !m, type: m ? m.type : IN };
+  var f = function (id, lb, v, ph) { return '<div class="fld"><label for="' + id + '">' + lb + '</label><input id="' + id + '" class="in" type="text" value="' + esc(v || '') + '" placeholder="' + (ph || '') + '"></div>'; };
+  openSheet('<h3>' + (m ? 'แก้ไข ' + esc(m.code) : 'เพิ่มเครื่องใหม่') + '</h3>' +
+    (m ? '<input type="hidden" id="f_code" value="' + esc(m.code) + '">' : f('f_code', 'รหัสเครื่อง (เช่น BBS-21)', '')) +
+    '<div class="fld"><label>ประเภทประจำ</label><div class="tabs"><button class="tab" id="ty_in" data-a="ty" data-c="' + IN + '">ในตึก</button><button class="tab" id="ty_out" data-a="ty" data-c="' + OUT + '">ออกหน่วย</button></div></div>' +
+    f('f_asset', 'เลขครุภัณฑ์', m && m.asset) + f('f_sn', 'Serial Number (SN)', m && m.sn) + f('f_model', 'ยี่ห้อ / รุ่น', m && m.model) +
+    f('f_start', 'วันที่เริ่มใช้งาน', m && m.start, 'วว/ดด/ปปปป') + f('f_cal', 'สอบเทียบล่าสุด', m && m.cal, 'วว/ดด/ปปปป') + f('f_due', 'ครบกำหนดสอบเทียบ', m && m.calDue, 'วว/ดด/ปปปป') +
+    '<button class="btn" id="msv" data-a="msave">บันทึก</button>' + (m ? '<button class="btn w s" style="color:var(--red)" data-a="mretire" data-c="' + esc(m.code) + '">เลิกใช้เครื่องนี้</button>' : '') + '<button class="btn w s" data-a="close">ยกเลิก</button>');
+  paintType();
+}
+function paintType() { $('#ty_in').className = 'tab' + (S.edit.type === IN ? ' on' : ''); $('#ty_out').className = 'tab' + (S.edit.type === OUT ? ' on' : ''); }
+function doMachineSave() {
+  var v = function (id) { return $('#' + id).value.trim(); }, b = $('#msv'); b.disabled = true;
+  call('saveMachine', S.pin, { isNew: S.edit.isNew, code: v('f_code'), type: S.edit.type, asset: v('f_asset'), sn: v('f_sn'), model: v('f_model'), start: v('f_start'), cal: v('f_cal'), calDue: v('f_due') })
+    .then(function () { closeSheet(); toast('บันทึกแล้ว'); return reloadCfg().then(load); })
+    .catch(function (e) { toast(e.message, true); b.disabled = false; });
+}
+
+/* ===== วาดหน้า + จัดการการกด ===== */
+function render() {
+  var h;
+  if (S.locked) h = keyHTML();
+  else if (S.err) h = '<div class="main" style="margin-top:40px"><div class="empty">โหลดข้อมูลไม่สำเร็จ<br>' + esc(S.err) + '</div><button class="btn s" data-a="refresh">ลองใหม่</button></div>';
+  else if (!S.machines.length && S.view === 'home' && !S.loaded) h = '<div class="main" style="margin-top:40px"><div class="empty load" role="status">กำลังโหลด...</div></div>';
+  else h = ({ home: homeHTML, test: testHTML, machine: machineHTML, settings: settingsHTML }[S.view])();
+  if ($('#w')) S.draft = { code: S.shown, w: $('#w').value, who: $('#who').value, note: $('#note').value };   // จำค่าที่กรอกค้าง
+  $('#app').innerHTML = h; S.shown = S.code;
+  document.body.classList.remove('typing');
+  if (S.view === 'test') { S.judge = S.noteOpen = false; var wi = $('#w'); wi.addEventListener('input', onWeight); var dr = S.draft; if (dr && dr.code === S.code) { wi.value = dr.w; if (dr.who) $('#who').value = dr.who; $('#note').value = dr.note; onWeight(); } paintWho(); }
+  S.loaded = true;
+}
+document.addEventListener('change', function (e) { if (e.target.id === 'who') { setTester(e.target.value); paintWho(); } });   // เลือกชื่อปุ๊บจำปั๊บ
+document.addEventListener('click', function (e) {
+  if (e.target.classList && e.target.classList.contains('ov')) {   // แตะพื้นที่มืด = ปิด (ยกเว้นกรอกอะไรไปแล้ว)
+    if (![].some.call(e.target.querySelectorAll('input'), function (i) { return i.value !== i.defaultValue; }) && !$('.sheet .btn:disabled')) closeSheet();
+    return;
+  }
+  var t = e.target.closest('[data-a]'); if (!t || t.disabled) return;
+  var a = t.dataset.a, c = t.dataset.c;
+  var acts = {
+    kgo: doKey,
+    kchg: function () { var n = $('#kn').value.trim(); if (n.length < 6) return toast('รหัสทีมอย่างน้อย 6 ตัว', true); busy(t, call('changeKey', S.pin, n).then(function () { setKey(n); $('#kn').value = ''; toast('เปลี่ยนรหัสทีมแล้ว'); })); },
+    tab: function () { S.tab = c; render(); },
+    qn: function () { quickNote(c); },
+    key: function () { pressKey(c); },
+    note: function () { S.noteOpen = true; showNote(true); $('#note').focus(); },
+    open: function () { go('test', c); },
+    home: leaveHome,
+    home2: function () { if (S.cfgOrd) return toast('กด "เสร็จ" หรือ "ยกเลิก" ก่อน', true); leaveHome(); },
+    back: function () { go(S.prev === 'test' ? 'test' : 'home'); },
+    info: function () { S.prev = 'test'; go('machine'); }, mreload: function () { go('machine'); },
+    refresh: function () { busy(t, load().then(function (ok) { if (ok) toast('อัปเดตแล้ว'); })); },
+    save: doSave,
+    manage: function () { manageSheet(c); },
+    move: function () { moveSheet(c); }, movego: function () { doMove(c); },
+    rsend: function () { repairSheet('send'); }, rrecv: function () { repairSheet('recv'); }, rgo: function () { doRepair(c); },
+    swap: swapSheet, swapgo: doSwap,
+    fixlast: fixSheet, fixgo: function () { doFix(c); },
+    close: closeSheet,
+    cfg: pinSheet, pingo: doPin,
+    ordgo: function () { S.cfgOrd = { old: S.cfg.machines.slice() }; render(); }, up: function () { moveCfg(c, -1); }, dn: function () { moveCfg(c, 1); },
+    ordsave: saveCfgOrd, ordcancel: cancelOrd,
+    ctab: function () { if (S.cfgOrd) return toast('กด "เสร็จ" หรือ "ยกเลิก" ก่อน', true); S.cfgTab = c; render(); },
+    medit: function () { machineForm(c); },
+    ty: function () { S.edit.type = c; paintType(); },
+    msave: doMachineSave,
+    mretire: function () { if (sure(t, 'แตะอีกครั้งเพื่อเลิกใช้ (ประวัติยังอยู่)')) busy(t, call('retireMachine', S.pin, c).then(function () { closeSheet(); toast('เลิกใช้แล้ว'); return reloadCfg().then(load); })); },
+    tadd: function () { var n = $('#tn').value.trim(); if (!n) return toast('กรอกชื่อ', true); busy(t, call('addTester', S.pin, n).then(function () { toast('เพิ่มแล้ว'); return reloadCfg(); })); },
+    tdel: function () { if (sure(t, 'แตะอีกครั้งเพื่อลบ')) busy(t, call('removeTester', S.pin, c).then(function () { toast('ลบแล้ว'); return reloadCfg(); })); },
+    pchg: function () { var n = $('#pn').value; busy(t, call('changePin', $('#po').value, n).then(function () { S.pin = n; toast('เปลี่ยน PIN แล้ว'); if (S.view === 'settings') render(); })); }
+  };
+  if (a === 'open' && S.view !== 'home') S.prev = 'home';
+  if (acts[a]) { TAP = t; try { acts[a](); } finally { TAP = null; } }
+});
+// พิมพ์หมายเหตุอยู่: ซ่อนปุ่มตัวเลขให้มีที่ว่าง
+document.addEventListener('focusin', function (e) { if (e.target.id === 'note') { document.body.classList.add('typing'); setTimeout(function () { var n = $('#nb'); if (n) n.scrollIntoView({ block: 'center' }); }, 350); } });
+document.addEventListener('focusout', function (e) { if (e.target.id === 'note') setTimeout(function () { if (!document.activeElement || document.activeElement.id !== 'note') document.body.classList.remove('typing'); }, 150); });
+// คีย์บอร์ดจริง (คอม/แท็บเล็ต) ยังพิมพ์ตัวเลขได้
+document.addEventListener('keydown', function (e) {
+  if (S.view !== 'test' || $('.ov') || !$('.pad') || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName) && e.target.id !== 'w') return;
+  var k = e.key === 'Backspace' ? 'del' : e.key === ',' ? '.' : e.key;
+  if (/^[0-9.]$|^del$/.test(k)) { e.preventDefault(); pressKey(k); }
+  else if (k === 'Enter' && e.target === document.body && !$('#save').disabled) doSave();
+});
+// ปุ่ม Enter/เสร็จ บนคีย์บอร์ด
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  var b = e.target.id === 'tk' ? $('#kgo') : e.target.id === 'pin' ? $('#pgo') : e.target.id === 'tn' ? $('[data-a=tadd]') : null;
+  if (b) { if (!b.disabled) b.click(); } else e.target.blur();
+});
+// เปิดแอปค้างไว้แล้วกลับมาดู (เช่น ข้ามวัน) ให้อัปเดตสถานะเอง
+document.addEventListener('visibilitychange', function () { if (!document.hidden && !S.locked && S.view === 'home' && !S.err && Date.now() - loadedAt > 60000) refreshQuiet(); });
+// ค่าที่แนบมากับ QR: m = รหัสเครื่อง
+function openLink() {
+  var c = String(LINK.get('m') || '').toUpperCase(), m = S.machines.filter(function (x) { return x.code === c; })[0];
+  LINK = new URLSearchParams();   // ใช้ครั้งเดียว
+  if (!c || S.view !== 'home') return;
+  if (!m) return toast('ไม่พบเครื่อง ' + c, true);
+  S.tab = m.loc === IN ? 'in' : 'out'; S.prev = 'home'; syncUrl(); go('test', m.code);
+}
+window.addEventListener('load', function () {
+  try { history.replaceState(null, '', location.pathname); } catch (e) { }   // เพิ่มลงหน้าจอโฮมแล้วได้หน้ารวมเสมอ
+  if (!getKey()) { S.locked = true; return render(); }
+  restoreCache();
+  load().then(function (ok) { if (ok) openLink(); });
+});
 </script>
 </body>
 </html>
