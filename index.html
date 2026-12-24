@@ -7,12 +7,16 @@
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<!-- ให้หน้าแอปขึ้นไปใต้แถบสถานะ iPhone -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="เช็กเครื่องเขย่า">
 <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <title>ทดสอบเครื่องเขย่าถุงเลือด</title>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* แถบแดงหลังเวลาและแบต ติดบนจอตลอด */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#A31428;z-index:9;pointer-events:none}
 :root{--red:#A31428;--ink:#1B1B1B;--cream:#FFF9F0;--yel:#FBEBB5;--gray:#5B4B4B;--gbg:#D7F2DC;--gfg:#0F4F22;--gbd:#17642E;--rbg:#FDE3E6;--rfg:#8A0F20;--nbg:#EFE7D8}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light only}   /* กันแอนดรอยด์ขยายตัวอักษร/กลับสีเอง */
